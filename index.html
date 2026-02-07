@@ -1,0 +1,2684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>ECLIPSE | 팩션 인트라넷</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <style>
+        :root {
+            --eclipse-blue: #004C97; --eclipse-dark: #003366; --bg-grey: #F2F4F6;
+            --white: #FFFFFF; --text-main: #191F28; --text-sub: #4E5968; --error: #F04452; --success: #1DB45A;
+            --warning: #FF9500; --border-color: #EEE;
+            
+            /* 테마 변수 (라이트 모드 기본) */
+            --bg-gradient: #F0F2F5;
+            --bg-app: #FFFFFF;
+            --bg-card: #FFFFFF;
+            --bg-input: #F9FAFB;
+            --modal-bg: #FFFFFF;
+            --text-gray: #8B95A1;
+        }
+
+        /* 다크 모드 변수 오버라이드 */
+        body.dark-mode {
+            --bg-gradient: #121212;
+            --bg-app: #1E1E1E;
+            --bg-card: #2a2a35;
+            --bg-input: #3a3a45;
+            --bg-grey: #1f1f2e;
+            --white: #2a2a35;
+            --text-main: #FFFFFF;
+            --text-sub: #FFFFFF;
+            --border-color: #444;
+            --modal-bg: #2a2a35;
+            --text-gray: #FFFFFF;
+        }
+
+        /* 최적화 모드 (애니메이션 제거) */
+        body.optimized * { animation: none !important; transition: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+
+        /* 기본 스타일 */
+        * { box-sizing: border-box; font-family: 'Pretendard', sans-serif; }
+        body { margin: 0; background: var(--bg-gradient); display: flex; height: 100vh; overflow: hidden; align-items: center; justify-content: center; color: var(--text-main); }
+
+        /* 중앙 모달 UI */
+        #modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; backdrop-filter: blur(5px); }
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--modal-bg); padding: 30px; border-radius: 24px; z-index: 1001; width: 450px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); color: var(--text-main); }
+        #confirm-modal { z-index: 2000; }
+        #modal { z-index: 2001; }
+        
+        /* 앱 레이아웃 (가운데 정렬 윈도우) */
+        #app-layout { display: none; width: 95%; max-width: 1600px; height: 92vh; background: var(--bg-app); border-radius: 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); overflow: hidden; backdrop-filter: blur(10px); }
+        
+        nav { width: 230px; background: transparent; border-right: 1px solid rgba(0,0,0,0.05); padding: 25px 15px; display: flex; flex-direction: column; }
+        main { flex: 1; padding: 25px; overflow-y: auto; display: block; background: transparent; }
+        .section { display: none; max-width: 1100px; margin: 0 auto; animation: fadeIn 0.3s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--bg-card); border-radius: 20px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 15px; transition: transform 0.2s, box-shadow 0.2s; color: var(--text-main); }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.08); }
+        
+        .menu-item { padding: 12px; border-radius: 10px; cursor: pointer; color: var(--text-sub); font-weight: 600; border: none; background: none; width: 100%; text-align: left; margin-bottom: 4px; transition: all 0.2s; font-size: 14px; }
+        .menu-item.active { background: var(--eclipse-blue); color: white; }
+        .menu-item:hover:not(.active) { background: rgba(0,0,0,0.03); transform: translateX(5px); }
+        
+        .btn { padding: 8px 16px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 14px; }
+        .btn:active { transform: scale(0.95); }
+        .btn:hover { opacity: 0.9; }
+        .btn-primary { background: var(--eclipse-blue); color: white; }
+        .btn-small { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+        .btn-danger { background: #feeacc; color: var(--error); }
+        
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid transparent; border-radius: 12px; margin-bottom: 10px; background: var(--bg-input); color: var(--text-main); font-size: 14px; transition: 0.2s; }
+        input:focus, select:focus, textarea:focus { outline: none; background: var(--bg-card); box-shadow: 0 0 0 2px var(--eclipse-blue); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; border-bottom: 1px solid var(--border-color); text-align: left; font-size: 13px; color: var(--text-main); }
+        
+        .qty-badge { background: #E8F3FF; color: var(--eclipse-blue); padding: 2px 6px; border-radius: 4px; font-weight: 800; font-size: 12px; }
+        .rank-check { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; cursor: pointer; }
+        .rank-check input { width: auto; margin: 0; }
+        
+        .status-wait { color: var(--warning); font-weight: bold; }
+        .status-done { color: var(--success); font-weight: bold; }
+
+        .rank-badge { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #EEE; font-size: 11px; margin-right: 4px; font-weight: bold; }
+        .king-card { background: linear-gradient(135deg, #004C97, #007AFF); color: white; }
+        .highlight-red { color: var(--error); font-weight: 800; }
+
+        .blog-post { background: var(--bg-card); padding: 60px 50px; border-radius: 0; max-width: 800px; margin: 0 auto; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .blog-title { font-size: 32px; font-weight: 800; margin-bottom: 15px; border-bottom: 2px solid #333; padding-bottom: 20px; }
+        .blog-meta { color: #888; margin-bottom: 40px; font-size: 14px; }
+        .blog-content { line-height: 2.0; font-size: 17px; min-height: 400px; }
+
+        /* 추가된 직급 그룹 스타일 */
+        .rank-group { margin-bottom: 25px; padding: 15px; border-radius: 15px; background: var(--bg-input); }
+        .rank-group h4 { margin: 0 0 10px 0; color: var(--eclipse-blue); border-left: 4px solid var(--eclipse-blue); padding-left: 10px; }
+        .rank-check.disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* 대시보드 출퇴근 리스트 스타일 */
+        .att-list { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; }
+        .att-item { display: flex; align-items: center; justify-content: space-between; padding: 15px; background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border-color); }
+        .att-left { display: flex; flex-direction: column; gap: 2px; }
+        .att-date { font-size: 12px; color: var(--text-gray); }
+        .att-time { font-size: 18px; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; }
+        .att-user { font-size: 14px; color: var(--text-sub); margin-top: 2px; }
+        .att-badge { padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 700; }
+        .att-in { background: #E8F3FF; color: #1B64DA; }
+        .att-away { background: #FFF3E0; color: #EF6C00; }
+        .att-out { background: #F2F4F6; color: #8B95A1; }
+ㄱㄱ        
+        /* 출퇴근 리스트 강조 스타일 */
+        .att-item.status-in { background: #E8F5E9; border: 1px solid #A5D6A7; }
+        .att-item.status-in .att-time { color: #1B5E20; }
+        .att-item.status-out { background: #FFEBEE; border: 1px solid #EF9A9A; }
+        .att-item.status-out .att-time { color: #B71C1C; }
+        .att-item.status-away { background: #FFF8E1; border: 1px solid #FFE082; }
+        .att-item.status-away .att-time { color: #F57F17; }
+
+        /* 토스뱅크 스타일 UI (판매장부 전용) */
+        .toss-wrapper { background: var(--bg-grey); height: 100%; padding: 25px; overflow-y: auto; border-radius: 24px; }
+        .toss-header { font-size: 26px; font-weight: 800; margin-bottom: 20px; color: var(--text-main); }
+        .toss-card { background: var(--bg-card); border-radius: 24px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .toss-label { font-size: 13px; color: var(--text-gray); margin-bottom: 8px; font-weight: 600; display: block; }
+        .toss-input { width: 100%; padding: 14px; background: var(--bg-input); border: none; border-radius: 12px; font-size: 16px; color: var(--text-main); transition: 0.2s; margin-bottom: 15px; }
+        .toss-input:focus { background: #E8F3FF; outline: none; color: #1B64DA; }
+        .toss-btn { width: 100%; padding: 16px; background: #3182F6; color: white; border: none; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .toss-btn:hover { background: #1B64DA; transform: scale(0.98); }
+        
+        .toss-list-item { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--border-color); animation: slideUp 0.3s ease forwards; }
+        .toss-list-item:last-child { border-bottom: none; }
+        .toss-icon { width: 44px; height: 44px; background: var(--bg-grey); border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-right: 15px; color: var(--text-gray); }
+        .toss-info { flex: 1; }
+        .toss-title { font-size: 17px; font-weight: 700; color: var(--text-main); margin-bottom: 4px; }
+        .toss-desc { font-size: 14px; color: var(--text-gray); }
+        .toss-right { text-align: right; }
+        .toss-amount { font-size: 18px; font-weight: 700; color: var(--text-main); margin-bottom: 4px; }
+        .toss-sub { font-size: 12px; color: #3182F6; font-weight: 600; }
+        .toss-act-btn { font-size: 12px; padding: 6px 10px; background: var(--bg-grey); color: var(--text-sub); border-radius: 8px; border: none; cursor: pointer; margin-left: 5px; }
+
+        /* 관리자 패널 그리드 디자인 */
+        #admin.active { display: grid !important; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+        #admin-stats-sec, #admin-log-sec, #admin-notice-sec, #admin-security-log-sec, #admin-account-sec { grid-column: 1 / -1; }
+        #admin .card { margin-bottom: 0; height: 100%; border-top: 4px solid #DD2476; }
+        @media (max-width: 900px) { #admin.active { grid-template-columns: 1fr; } }
+
+        /* 판매 장부 그리드 */
+        #sales.active { display: grid !important; grid-template-columns: 2fr 1fr; gap: 20px; height: 100%; overflow: hidden; }
+        @media (max-width: 900px) { #sales.active { grid-template-columns: 1fr; overflow-y: auto; } }
+
+        /* 판매자/구매자 배지 */
+        .badge-role { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 800; margin-right: 5px; }
+        .badge-seller { background: #E8F3FF; color: #1B64DA; } .badge-buyer { background: #E8F5E9; color: #1B5E20; }
+
+        /* 모달 닫기 버튼 */
+        .modal-close-btn { position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 18px; cursor: pointer; color: #999; transition: 0.2s; }
+        .modal-close-btn:hover { color: #333; transform: scale(1.1); }
+
+        /* 직급표 스타일 개선 */
+        .rank-group table td { padding: 6px 10px; letter-spacing: -0.5px; }
+        .rank-group table td:first-child { font-weight: 600; color: var(--text-main); }
+        .rank-group table td:last-child { text-align: right; color: var(--text-sub); font-size: 13px; }
+        .rank-id { font-size: 11px; color: var(--text-gray); font-weight: 400; margin-left: 2px; }
+
+        /* 설정 토글 버튼 그룹 */
+        .toggle-group { display: flex; background: var(--bg-grey); border-radius: 10px; padding: 4px; }
+        .toggle-btn { flex: 1; border: none; background: none; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-sub); cursor: pointer; transition: 0.2s; }
+        .toggle-btn.active { background: var(--eclipse-blue); color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+        /* 다크 모드 출퇴근 리스트 가시성 개선 */
+        body.dark-mode .att-item.status-in { background: rgba(27, 94, 32, 0.3); border-color: #4CAF50; }
+        body.dark-mode .att-item.status-in .att-time { color: #81C784; }
+        body.dark-mode .att-item.status-out { background: rgba(183, 28, 28, 0.3); border-color: #EF5350; }
+        body.dark-mode .att-item.status-out .att-time { color: #EF9A9A; }
+        body.dark-mode .att-item.status-away { background: rgba(255, 111, 0, 0.2); border-color: #FF8F00; }
+        body.dark-mode .att-item.status-away .att-time { color: #FFB74D; }
+
+        /* 섹션 토글 아이콘 */
+        .toggle-icon { transition: transform 0.3s; display: inline-block; margin-left: auto; font-size: 14px; color: var(--text-gray); }
+        .card-header { display: flex; align-items: center; cursor: pointer; user-select: none; margin-bottom: 15px; }
+        .card-header h2 { margin: 0; flex: 1; }
+        .card-content { transition: max-height 0.3s ease-out; overflow: hidden; }
+        .card-content.collapsed { display: none; }
+
+        /* 권한 설정 테이블 스타일 */
+        .perm-chk-group { display: flex; gap: 5px; justify-content: center; align-items: center; }
+        .perm-chk-label { font-size: 10px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .perm-chk-label input { margin: 0 0 2px 0; }
+
+        /* 대시보드 디자인 개선 */
+        .dash-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px; margin-bottom: 20px; }
+        .dash-col-3 { grid-column: span 3; }
+        .dash-col-4 { grid-column: span 4; }
+        .dash-col-8 { grid-column: span 8; }
+        .dash-col-12 { grid-column: span 12; }
+        @media (max-width: 1000px) { .dash-col-3, .dash-col-4, .dash-col-8 { grid-column: span 12; } }
+
+        .stat-card { display: flex; align-items: center; padding: 20px; border-radius: 20px; background: var(--bg-card); box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid var(--border-color); transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-3px); }
+        .stat-icon { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-right: 15px; flex-shrink: 0; }
+        .stat-info h4 { margin: 0 0 5px 0; font-size: 13px; color: var(--text-gray); font-weight: 600; }
+        .stat-info b { font-size: 20px; color: var(--text-main); }
+        
+        .section-header { font-size: 18px; font-weight: 800; margin-bottom: 15px; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+        .section-header::before { content: ''; display: block; width: 6px; height: 24px; background: var(--eclipse-blue); border-radius: 3px; }
+
+        /* 권한 설정 버튼 스타일 */
+        .perm-btn { 
+            font-size: 11px; padding: 5px 8px; border-radius: 6px; border: 1px solid #ddd; 
+            background: #f5f5f5; color: #888; cursor: pointer; transition: 0.2s; 
+            display: inline-flex; align-items: center; justify-content: center; margin: 0 2px;
+        }
+        .perm-btn:hover { background: #e0e0e0; }
+        .perm-btn.active { background: var(--eclipse-blue); color: white; border-color: var(--eclipse-blue); font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .perm-btn.write.active { background: #FF512F; border-color: #FF512F; }
+
+        /* 새로운 권한 설정 모달 스타일 */
+        .perm-panel-group { margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border-color); }
+        .perm-panel-group:last-child { border-bottom: none; }
+        .perm-panel-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+        .perm-badges-area { display: flex; flex-wrap: wrap; gap: 8px; }
+        .perm-badge { padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-sub); transition: 0.2s; display: flex; align-items: center; gap: 5px; }
+        .perm-badge:hover { background: var(--bg-card); }
+        .perm-badge.read-active { background: #E8F3FF; color: #1B64DA; border-color: #1B64DA; font-weight: 600; }
+        .perm-badge.write-active { background: #FFEBEE; color: #B71C1C; border-color: #B71C1C; font-weight: 600; }
+
+        /* 잠수 사유 버튼 */
+        .away-reason-btn { padding: 15px; border: 1px solid var(--border-color); background: var(--bg-input); border-radius: 12px; font-size: 14px; cursor: pointer; transition: 0.2s; color: var(--text-main); font-weight: 600; }
+        .away-reason-btn:hover { background: var(--bg-card); border-color: var(--eclipse-blue); color: var(--eclipse-blue); }
+        .away-reason-btn.selected { background: #E3F2FD; border-color: #2196F3; color: #1565C0; }
+
+        /* UI 구분감 개선 스타일 */
+        .ui-section-box { background: var(--bg-input); padding: 20px; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 20px; }
+        .ui-section-title { font-size: 14px; font-weight: 700; color: var(--text-sub); margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; }
+        .ui-divider { height: 1px; background: var(--border-color); margin: 25px 0; }
+        .rec-group { margin-bottom: 20px; }
+        .rec-group-title { font-size: 13px; font-weight: 700; color: var(--text-gray); margin-bottom: 10px; border-left: 3px solid var(--eclipse-blue); padding-left: 8px; }
+
+        /* 점검 화면 스타일 */
+        #maintenance-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-grey); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .vac-selected-row { background-color: #E3F2FD !important; }
+    </style>
+</head>
+<body>
+
+    <div id="modal-overlay" onclick="app.closeModal()"></div>
+    
+    <div id="modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3 id="modal-title">알림</h3>
+        <div id="modal-body" style="margin: 20px 0; line-height: 1.6;"></div>
+        <div id="modal-footer">
+            <button class="btn btn-primary" style="width:100%" onclick="app.closeModal()">확인</button>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>⚙️ 환경 설정</h3>
+        <div style="margin-top:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; padding:15px; background:var(--bg-input); border-radius:12px;">
+                <div><b>🌙 눈 보호 모드 (다크 모드)</b><div style="font-size:12px; color:var(--text-gray);">화면을 어둡게 하여 눈의 피로를 줄입니다.</div></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn" id="btn-theme-on" onclick="app.setTheme(true)">켜기</button>
+                    <button class="toggle-btn" id="btn-theme-off" onclick="app.setTheme(false)">끄기</button>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; padding:15px; background:var(--bg-input); border-radius:12px;">
+                <div><b>🚀 성능 최적화 모드</b><div style="font-size:12px; color:var(--text-gray);">애니메이션과 블러 효과를 꺼서 속도를 높입니다.</div></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn" id="btn-opt-on" onclick="app.setOptimization(true)">켜기</button>
+                    <button class="toggle-btn" id="btn-opt-off" onclick="app.setOptimization(false)">끄기</button>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; padding:15px; background:var(--bg-input); border-radius:12px;">
+                <div><b>🔊 터치 효과음</b><div style="font-size:12px; color:var(--text-gray);">화면을 터치할 때 소리를 재생합니다.</div></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn" id="btn-sound-on" onclick="app.setSound(true)">켜기</button>
+                    <button class="toggle-btn" id="btn-sound-off" onclick="app.setSound(false)">끄기</button>
+                </div>
+            </div>
+            
+            <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+                <h4 style="margin: 0 0 10px 0; color: var(--text-main);">🛠️ 시스템 복구 모드</h4>
+                <div style="display: flex; gap: 10px;">
+                    <input type="password" id="settings-recovery-pw" placeholder="관리자 암호 입력" style="margin: 0; flex: 1;" onkeyup="if(event.key==='Enter') app.enterRecoveryMode()">
+                    <button class="btn btn-danger" onclick="app.enterRecoveryMode()">진입</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3 id="confirm-title">확인</h3>
+        <div id="confirm-body" style="margin: 20px 0; line-height: 1.6; text-align: center;"></div>
+        <div style="display: flex; gap: 10px;">
+            <button id="confirm-yes-btn" class="btn btn-danger" style="flex:1">확인</button>
+            <button class="btn" style="flex:1; background:#EEE" onclick="app.closeModal()">취소</button>
+        </div>
+    </div>
+
+    <div id="edit-item-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>📦 물품 정보 수정</h3>
+        <input type="hidden" id="edit-item-idx">
+        <label>물품 이름</label>
+        <input type="text" id="edit-item-name">
+        <label>물품 가격 <span id="edit-price-preview" style="font-size:12px; color:#3182F6; font-weight:bold; margin-left:5px;"></span></label>
+        <input type="number" id="edit-item-price" oninput="app.showPricePreview('edit-item-price', 'edit-price-preview')">
+        <label>일일 판매 제한 (0=무제한)</label>
+        <input type="number" id="edit-item-limit" placeholder="0">
+        <button class="btn btn-primary" style="width:100%" onclick="app.submitEditItem()">수정 완료</button>
+    </div>
+
+    <div id="edit-sale-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>🛒 판매 내역 수정</h3>
+        <input type="hidden" id="edit-sale-idx">
+        <label>구매자 이름</label>
+        <input type="text" id="edit-sale-buyer">
+        <label>수량</label>
+        <input type="number" id="edit-sale-qty">
+        <button class="btn btn-primary" style="width:100%" onclick="app.submitEditSale()">수정 완료</button>
+    </div>
+
+    <div id="edit-notice-modal" class="modal" style="width: 600px;">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>📢 공지사항 수정</h3>
+        <input type="hidden" id="edit-notice-id">
+        <input type="text" id="edit-notice-title" placeholder="제목">
+        <textarea id="edit-notice-content" style="height:300px;" placeholder="내용"></textarea>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-primary" style="flex:1" onclick="app.submitEditNotice()">수정 완료</button>
+            <button class="btn" style="flex:1; background:#EEE" onclick="app.closeModal()">취소</button>
+        </div>
+    </div>
+
+    <div id="reg-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>신규 회원가입</h3>
+        <div style="text-align:left; margin-top:20px;">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px;">
+                <label style="width:120px; font-size:14px; font-weight:bold; color:var(--text-sub);">1. 돌핀 닉네임</label>
+                <input type="text" id="reg-name" style="flex:1; margin:0;" placeholder="인게임 이름">
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px;">
+                <label style="width:120px; font-size:14px; font-weight:bold; color:var(--text-sub);">2. 고유번호</label>
+                <input type="text" id="reg-id" style="flex:1; margin:0;" placeholder="숫자 ID">
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px;">
+                <label style="width:120px; font-size:14px; font-weight:bold; color:var(--text-sub);">3. 비밀번호</label>
+                <input type="password" id="reg-pw" style="flex:1; margin:0;" placeholder="비밀번호">
+            </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="app.submitRegister()">가입 신청하기</button>
+        <button class="btn" style="width:100%; margin-top:5px; background:none;" onclick="app.closeModal()">취소</button>
+    </div>
+
+    <div id="rank-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>⚖️ 직급 및 권한 설정</h3>
+        <div id="rank-select-area" style="max-height: 400px; overflow-y: auto; margin-bottom: 15px; padding-right: 10px;"></div>
+        <input type="hidden" id="target-user-id">
+        <button class="btn btn-primary" style="width:100%" onclick="app.confirmRankAndApprove()">설정 완료 및 승인</button>
+    </div>
+
+    <div id="rank-list-modal" class="modal" style="width: 400px;">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3 id="rank-list-title">🏆 판매 순위표</h3>
+        <div style="max-height: 400px; overflow-y: auto;">
+            <table style="width:100%"><tbody id="rank-list-body"></tbody></table>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top:15px;" onclick="app.closeModal()">닫기</button>
+    </div>
+
+    <div id="perm-settings-modal" class="modal" style="width: 700px; max-width: 95%;">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>🔐 관리자 패널 권한 설정</h3>
+        <div id="perm-settings-body" style="max-height: 60vh; overflow-y: auto; padding: 5px;"></div>
+        <button class="btn btn-primary" style="width:100%; margin-top:15px;" onclick="app.savePermissions()">설정 저장</button>
+    </div>
+
+    <div id="away-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>💤 잠수 사유 선택</h3>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:20px;">
+            <button class="away-reason-btn" onclick="app.selectAwayReason('🍚 밥')">🍚 밥</button>
+            <button class="away-reason-btn" onclick="app.selectAwayReason('🚶 외출')">🚶 외출</button>
+            <button class="away-reason-btn" onclick="app.selectAwayReason('🚬 담배')">🚬 담배</button>
+            <button class="away-reason-btn" onclick="app.selectAwayReason('💤 휴식')">💤 휴식</button>
+        </div>
+        <button class="away-reason-btn" style="width:100%; margin-top:10px;" onclick="app.toggleAwayInput()">📝 기타 (직접 입력)</button>
+        <div id="away-custom-input-area" style="display:none; margin-top:10px;">
+            <input type="text" id="away-custom-reason" placeholder="사유를 입력하세요">
+            <button class="btn btn-primary" style="width:100%;" onclick="app.submitAwayCustom()">확인</button>
+        </div>
+    </div>
+
+    <div id="admin-auth-modal" class="modal" style="width: 340px; text-align: center; border: 2px solid var(--eclipse-blue);">
+        <h3 style="color:var(--eclipse-blue)">🔒 관리자 보안 접속</h3>
+        <p style="font-size:13px; color:#888; margin-bottom:15px;">관리자 비밀번호를 입력하세요.</p>
+        <input type="password" id="admin-pw-input" placeholder="비밀번호" style="text-align:center; font-size:18px; margin-bottom:20px;" onkeyup="if(event.key==='Enter' && document.getElementById('modal').style.display !== 'block') app.submitAdminAuth()">
+        <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="app.submitAdminAuth()">확인</button>
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+    </div>
+
+    <div id="maintenance-screen">
+        <div style="font-size: 60px; margin-bottom: 20px;">🚧</div>
+        <h1 style="color:var(--text-main); margin-bottom: 10px;">서비스 점검 중</h1>
+        <p style="color:var(--text-sub); margin-bottom: 30px;">현재 시스템 점검이 진행 중입니다.<br>잠시 후 다시 접속해주세요.</p>
+        <button class="btn" style="background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-gray); font-size:12px;" onclick="app.openDevAuth()">👨‍💻 개발자 접속</button>
+        <button class="btn" style="margin-top:20px; background:none; color:var(--text-gray); text-decoration:underline;" onclick="location.reload()">새로고침</button>
+    </div>
+
+    <div id="recovery-menu-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>🛠️ 이클립스 DB 시스템 복구</h3>
+        <p style="font-size:13px; color:var(--text-sub); margin-bottom:20px;">데이터베이스 관리 및 시스템 초기화를 수행합니다.</p>
+        <div style="max-height: 60vh; overflow-y: auto; padding-right: 5px;">
+            <div class="rec-group">
+                <div class="rec-group-title">💾 데이터 백업 및 복원</div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <button class="btn" style="padding:15px; background:var(--bg-input); border:1px solid var(--border-color); text-align:left; display:flex; align-items:center;" onclick="app.backupData()"><span style="font-size:20px; margin-right:12px;">📥</span><div><div style="font-weight:bold; font-size:14px;">DB 백업 (저장)</div><div style="font-size:11px; color:var(--text-gray);">데이터를 파일로 저장합니다.</div></div></button>
+                    <input type="file" id="import-file" style="display:none;" accept=".json" onclick="this.value=null" onchange="app.importData(this)">
+                    <button class="btn" style="padding:15px; background:var(--bg-input); border:1px solid var(--border-color); text-align:left; display:flex; align-items:center;" onclick="document.getElementById('import-file').click()"><span style="font-size:20px; margin-right:12px;">📤</span><div><div style="font-weight:bold; font-size:14px;">DB 복원 (불러오기)</div><div style="font-size:11px; color:var(--text-gray);">백업 파일을 불러옵니다.</div></div></button>
+                    <button class="btn" style="padding:15px; background:var(--bg-input); border:1px solid var(--border-color); text-align:left; display:flex; align-items:center;" onclick="app.exportAllToCSV()"><span style="font-size:20px; margin-right:12px;">📊</span><div><div style="font-weight:bold; font-size:14px;">엑셀 변환 (CSV)</div><div style="font-size:11px; color:var(--text-gray);">전체 데이터를 엑셀로 변환합니다.</div></div></button>
+                </div>
+            </div>
+            <div class="rec-group" style="margin-bottom:0;">
+                <button class="btn" style="width:100%; padding:10px; background:var(--bg-input); border:1px dashed var(--text-gray); color:var(--text-gray); font-size:12px;" onclick="app.openDevAuth()">👨‍💻 개발자 도구</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 개발자 모드 모달 (위치 이동됨) -->
+    <div id="dev-auth-modal" class="modal" style="width: 300px; text-align: center; z-index: 10000;">
+        <h3>👨‍💻 개발자 모드</h3>
+        <p style="font-size:12px; color:#888; margin-bottom:15px;">Access Code를 입력하세요.</p>
+        <input type="password" id="dev-pw-input" placeholder="Code" style="text-align:center; margin-bottom:15px;" onkeyup="if(event.key==='Enter') app.submitDevAuth()">
+        <button class="btn btn-primary" style="width:100%" onclick="app.submitDevAuth()">Access</button>
+    </div>
+
+    <div id="dev-panel-modal" class="modal" style="width: 500px;">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>👨‍💻 개발자 디버그 패널</h3>
+        <div style="max-height: 60vh; overflow-y: auto; padding-right: 5px; margin-top:15px;">
+            <div class="rec-group">
+                <div class="rec-group-title">🚧 점검 모드</div>
+                <button id="btn-maint-toggle" class="btn" style="width:100%; padding:12px; background:var(--bg-input); border:1px solid var(--border-color);" onclick="app.toggleMaintenance()">점검 모드 켜기</button>
+            </div>
+            <div class="rec-group">
+                <div class="rec-group-title">🛠️ 시스템 관리</div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <button class="btn" style="padding:12px; background:var(--bg-input); border:1px solid var(--border-color); text-align:left; display:flex; align-items:center;" onclick="app.openAdminManager()"><span style="font-size:18px; margin-right:10px;">👮</span><div><div style="font-weight:bold; font-size:13px;">관리자 계정 관리</div></div></button>
+                    <button class="btn" style="padding:12px; background:var(--bg-input); border:1px solid var(--border-color); text-align:left; display:flex; align-items:center;" onclick="app.optimizeDB()"><span style="font-size:18px; margin-right:10px;">⚡</span><div><div style="font-weight:bold; font-size:13px;">시스템 최적화</div></div></button>
+                </div>
+            </div>
+            <div class="rec-group">
+                <div class="rec-group-title">🐛 디버깅</div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                    <button class="btn" style="font-size:12px;" onclick="console.log(app.db); alert('콘솔(F12)을 확인하세요.')">DB 콘솔 출력</button>
+                    <button class="btn" style="font-size:12px;" onclick="location.reload()">강제 새로고침</button>
+                    <button class="btn" style="font-size:12px;" onclick="app.adminLock={count:0,until:0}; app.saveLock(); alert('관리자 락 해제됨')">관리자 락 해제</button>
+                    <button class="btn" style="font-size:12px;" onclick="app.recoveryLock={count:0,until:0}; app.saveRecoveryLock(); alert('복구 락 해제됨')">복구 락 해제</button>
+                </div>
+            </div>
+            <div class="rec-group" style="margin-bottom:0;">
+                <div class="rec-group-title" style="color:#B71C1C; border-color:#B71C1C;">⚠️ 위험 구역</div>
+                <button class="btn" style="width:100%; padding:15px; background:#FFEBEE; border:1px solid #FFCDD2; color:#B71C1C; text-align:left; display:flex; align-items:center;" onclick="app.factoryReset()"><span style="font-size:20px; margin-right:12px;">☢️</span><div><div style="font-weight:bold; font-size:14px;">시스템 공장 초기화</div><div style="font-size:11px; opacity:0.8;">모든 데이터를 영구 삭제합니다.</div></div></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 휴가 처리 모달 -->
+    <div id="vacation-process-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3 id="vac-proc-title">휴가 처리</h3>
+        <input type="hidden" id="vac-proc-id">
+        <input type="hidden" id="vac-proc-type">
+        <p id="vac-proc-msg" style="margin:15px 0; font-size:14px; color:var(--text-main);"></p>
+        
+        <div id="vac-reject-area" style="display:none; margin-bottom:15px;">
+            <label style="font-size:12px; font-weight:bold; color:var(--text-sub);">거절 사유</label>
+            <input type="text" id="vac-reject-reason" placeholder="사유를 입력하세요" style="margin-top:5px;">
+        </div>
+
+        <button class="btn btn-primary" style="width:100%;" onclick="app.submitVacationProcess()">확인</button>
+    </div>
+
+    <div id="recovery-admin-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>👮 관리자 계정 관리</h3>
+        <div id="recovery-admin-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card);"></div>
+        <div style="background: var(--bg-input); padding: 15px; border-radius: 12px;">
+            <h4 style="margin: 0 0 10px 0; font-size: 14px; color: var(--text-main);">계정 등록/수정</h4>
+            <input type="text" id="rec-admin-id" placeholder="고유번호 (ID)">
+            <input type="text" id="rec-admin-name" placeholder="이름">
+            <input type="text" id="rec-admin-pw" placeholder="비밀번호">
+            <div style="display:flex; gap:5px;">
+                <button class="btn btn-primary" style="flex:1" onclick="app.saveAdminAccount()">저장 (등록/수정)</button>
+                <button class="btn" style="flex:1; background:var(--bg-card); border:1px solid var(--border-color);" onclick="app.clearAdminInputs()">초기화</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="reset-sales-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>💰 판매 장부 초기화 옵션</h3>
+        <p style="font-size:13px; color:var(--text-sub); margin-bottom:20px;">초기화 방식을 선택해주세요.</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn" style="padding:20px; background:var(--bg-input); border:1px solid var(--border-color); text-align:left;" onclick="app.processResetSales('today')"><div style="font-weight:bold; font-size:16px; color:var(--eclipse-blue);">📅 오늘 장부 초기화 (누적 보존)</div><div style="font-size:12px; color:var(--text-gray); margin-top:5px;">현재 장부 기록을 지우지만, <b>누적 판매액은 유지</b>합니다.<br>주급 정산 후 기록을 정리할 때 사용하세요.</div></button>
+            <button class="btn" style="padding:20px; background:#FFEBEE; border:1px solid #FFCDD2; text-align:left;" onclick="app.processResetSales('all')"><div style="font-weight:bold; font-size:16px; color:#B71C1C;">⚠️ 전체 장부 초기화 (완전 삭제)</div><div style="font-size:12px; color:#B71C1C; opacity:0.8; margin-top:5px;">모든 판매 기록과 <b>누적 판매액을 0으로 초기화</b>합니다.<br>시즌이 바뀌거나 데이터를 완전히 비울 때 사용하세요.</div></button>
+        </div>
+    </div>
+
+    <div id="db-details-modal" class="modal">
+        <button class="modal-close-btn" onclick="app.closeModal()">✖</button>
+        <h3>📊 DB 상세 통계</h3>
+        <div id="db-stats-content" style="margin-top:20px; display:grid; grid-template-columns: 1fr 1fr; gap:15px;"></div>
+        <button class="btn btn-primary" style="width:100%; margin-top:20px;" onclick="app.closeModal()">닫기</button>
+    </div>
+
+    <div id="auth-screen" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:var(--bg-grey);">
+        <div style="position:absolute; top:20px; right:20px;">
+            <button class="btn" style="background:var(--bg-card); color:var(--text-main); box-shadow:0 2px 10px rgba(0,0,0,0.1);" onclick="app.setTheme(!app.db.settings.darkMode)">🌙 다크 모드 전환</button>
+        </div>
+        <div class="card" style="width:450px; text-align:center; background:var(--bg-card); box-shadow: 0 20px 60px rgba(0,0,0,0.1); padding:40px;">
+            <h1 style="color:var(--eclipse-blue); margin-bottom:30px; font-size:28px;">ECLIPSE</h1>
+            <div style="text-align:left;">
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px;">
+                    <label style="width:120px; font-size:14px; font-weight:bold; color:var(--text-sub);">1. 돌핀 닉네임</label>
+                    <input type="text" id="login-name" style="flex:1; margin:0;" placeholder="닉네임 입력">
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px;">
+                    <label style="width:120px; font-size:14px; font-weight:bold; color:var(--text-sub);">2. 고유번호</label>
+                    <input type="text" id="login-id" style="flex:1; margin:0;" placeholder="숫자 ID 입력">
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+                    <label style="width:120px; font-size:14px; font-weight:bold; color:var(--text-sub);">3. 비밀번호</label>
+                    <input type="password" id="login-pw" style="flex:1; margin:0;" placeholder="비밀번호 입력">
+                </div>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:15px; color:var(--text-sub); cursor:pointer;">
+                <input type="checkbox" id="auto-login-check" style="width:auto; margin:0;"> 자동 로그인 유지
+            </label>
+            <button class="btn btn-primary" style="width:100%; padding:15px;" onclick="app.login()">로그인</button>
+            <p style="margin-top:15px; font-size:13px; color:var(--text-sub); cursor:pointer;" onclick="app.openRegister()">가입 신청</p>
+            <div style="display:flex; justify-content:center; gap:20px; margin-top:15px; font-size:13px; color:var(--text-sub);">
+                <span style="cursor:pointer;" onclick="app.findId()">아이디 찾기</span>
+                <span style="cursor:pointer;" onclick="app.findPw()">비밀번호 찾기</span>
+            </div>
+        </div>
+        <div style="position:absolute; bottom:20px; left:20px; display:flex; flex-direction:column; gap:10px; align-items:flex-start;">
+            <button class="btn" style="background:var(--bg-card); color:var(--text-main); box-shadow:0 2px 10px rgba(0,0,0,0.1); font-size:13px; padding:10px 15px;" onclick="app.openSettings()">⚙️ 환경 설정</button>
+            <div style="background:var(--bg-card); padding:10px 15px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.1); font-size:12px; color:var(--text-sub); display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="app.showDBDetails()">
+                <span style="width:8px; height:8px; background:var(--success); border-radius:50%; display:inline-block;"></span>
+                <span id="db-status-text">이클립스 DB: 연결됨</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-layout">
+    <nav id="sidebar">
+        <h2 style="color:var(--eclipse-blue); margin-bottom:40px; cursor:pointer;" onclick="app.showSection('dashboard')">ECLIPSE</h2>
+        <button class="menu-item active" id="m-dashboard" onclick="app.showSection('dashboard', this)">🏠 홈 대시보드</button>
+        <button class="menu-item" id="m-ranks" onclick="app.showSection('ranks', this)">📊 직급표 패널</button>
+        <button class="menu-item" id="m-sales" onclick="app.showSection('sales', this)">🛒 판매 장부</button>
+        <button class="menu-item" id="m-vacation" onclick="app.showSection('vacation', this)">🏖️ 휴가 신청</button>
+        <button class="menu-item" id="m-blacklist" onclick="app.showSection('blacklist', this)" style="display:none;">🚫 블랙리스트</button>
+        <button class="menu-item" id="admin-menu-btn" onclick="app.showSection('admin', this)" style="display:none; background: linear-gradient(90deg, #FF512F 0%, #DD2476 100%); color: white; border:none; box-shadow: 0 4px 15px rgba(221, 36, 118, 0.3);">⚙️ 팩션 관리 시스템</button>
+        <div style="margin-top:auto; padding: 10px; border-top: 1px solid #EEE;">
+            <button class="menu-item" onclick="app.openSettings()" style="margin-bottom:10px;">⚙️ 환경 설정</button>
+            <p id="user-info-name" style="font-weight:700; margin:0; font-size: 16px;"></p>
+            <p id="user-info-rank" style="font-size:12px; color:var(--eclipse-blue); margin:2px 0 10px 0;"></p>
+            <div style="background:var(--bg-input); padding:10px; border-radius:12px; font-size:11px; color:var(--text-sub); display:flex; align-items:center; gap:6px; margin-bottom:10px; cursor:pointer;" onclick="app.showDBDetails()">
+                <span style="width:6px; height:6px; background:var(--success); border-radius:50%; display:inline-block;"></span>
+                <span id="sidebar-db-status">DB 연결됨</span>
+            </div>
+            <button class="btn" onclick="app.logout()" style="font-size:12px; padding:0; background:none; color:var(--text-sub)">로그아웃</button>
+        </div>
+    </nav>
+
+    <main id="main">
+        <section id="dashboard" class="section active">
+            <div class="section-header">🏢 팩션 현황 대시보드</div>
+            
+            <!-- 상단 통계 카드 -->
+            <div id="dash-summary" class="dash-grid"></div>
+
+            <div class="dash-grid">
+                <!-- 공지사항 (왼쪽 크게) -->
+                <div class="card dash-col-8" id="notice-list-container" style="margin-bottom:0;">
+                    <h3 style="margin-top:0;">📢 최근 공지사항</h3>
+                    <div id="notice-list"></div>
+                </div>
+                
+                <!-- 출퇴근 컨트롤 (오른쪽) -->
+                <div class="card dash-col-4" style="text-align:center; padding:30px 20px; margin-bottom:0; display:flex; flex-direction:column; justify-content:center;">
+                    <h3 id="duty-status" style="margin:0 0 15px 0; font-size:18px;"></h3>
+                    <div id="work-timer" style="font-size:36px; font-weight:800; color:var(--text-main); margin-bottom:20px; font-variant-numeric: tabular-nums;">00:00:00</div>
+                    <div id="duty-controls" style="display:flex; justify-content:center; gap:10px;"></div>
+                </div>
+            </div>
+            
+            <div class="dash-grid">
+                <div class="card dash-col-4" style="margin-bottom:0;">
+                    <h3 style="margin:0 0 15px 0; font-size:16px;">🏆 판매 랭킹 (오늘)</h3>
+                    <div id="mini-rank-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+                </div>
+                <div class="card dash-col-4" style="margin-bottom:0;">
+                    <h3 style="margin:0 0 15px 0; font-size:16px;">🏆 판매 랭킹 (월간)</h3>
+                    <div id="mini-month-rank-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+                </div>
+                <div class="card dash-col-4" style="margin-bottom:0;">
+                    <h3 style="margin:0 0 15px 0; font-size:16px;">⏰ 근무 시간 랭킹</h3>
+                    <div id="mini-work-rank-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3 style="margin:0; font-size:16px;">📋 최근 출퇴근 기록</h3>
+                    <button class="btn btn-small" style="background:white; border:1px solid #EEE; font-size:11px; padding:4px 8px;" onclick="app.openWorkRankList()">더보기</button>
+                </div>
+                <input type="text" id="dash-duty-search" placeholder="이름, 직급 검색..." style="padding:10px; font-size:13px; margin-bottom:10px; border:1px solid var(--border-color); border-radius:12px; width:100%; background:var(--bg-input); color:var(--text-main);" oninput="app.renderDashDutyList()">
+                <div id="duty-list" class="att-list"></div>
+            </div>
+        </section>
+
+        <section id="sales" class="section">
+            <div class="toss-wrapper">
+                <div class="toss-header">판매 장부</div>
+                
+                <div class="toss-card">
+                    <div id="calc-preview" style="background:var(--bg-input); border-radius:16px; padding:20px; margin-bottom:20px; text-align:center;">
+                        <div style="font-size:13px; color:var(--text-gray); margin-bottom:5px;">💰 예상 정산 금액</div>
+                        <div id="preview-total" style="font-size:24px; font-weight:800; color:var(--text-main); margin-bottom:10px;">0원</div>
+                        <div style="display:flex; justify-content:center; gap:8px; font-size:13px;">
+                            <div style="background:#E8F5E9; color:#1B5E20; padding:6px 10px; border-radius:8px; font-weight:600;">
+                                <span id="lbl-profit">수익(70%)</span> <span id="preview-profit">0원</span>
+                            </div>
+                            <div style="background:#FFEBEE; color:#B71C1C; padding:6px 10px; border-radius:8px; font-weight:600;">
+                                <span id="lbl-public">공계(30%)</span> <span id="preview-public">0원</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ui-section-box" style="margin-bottom:15px;">
+                        <div class="ui-section-title">📝 판매 정보 입력</div>
+                        <div style="display:flex; gap:10px;">
+                            <div style="flex:2;">
+                                <label class="toss-label">판매 물품</label>
+                                <select id="sale-item" class="toss-input" style="margin-bottom:0;" onchange="app.calcPreview()"></select>
+                            </div>
+                            <div style="flex:1;">
+                                <label class="toss-label">수량</label>
+                                <input type="number" id="sale-qty" class="toss-input" style="margin-bottom:0;" placeholder="0" oninput="app.calcPreview()">
+                            </div>
+                        </div>
+                        <div id="sale-limit-info" style="font-size:12px; color:#F04452; font-weight:bold; margin-top:8px; min-height:15px;"></div>
+                        
+                        <div style="display:flex; gap:10px; margin-top:15px;">
+                            <div style="flex:1;">
+                                <label class="toss-label">구매자 이름</label>
+                                <input type="text" id="sale-buyer" class="toss-input" placeholder="홍길동">
+                            </div>
+                            <div style="flex:1;">
+                                <label class="toss-label">구매자 고유번호</label>
+                                <input type="text" id="sale-buyer-id" class="toss-input" placeholder="숫자 ID" oninput="app.calcPreview()">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="toss-btn" onclick="app.addSale()">입금 확인 및 등록</button>
+                </div>
+
+                <div class="toss-header" style="font-size: 20px; margin-top: 30px;">최근 거래 내역</div>
+                <input type="text" id="sales-search" placeholder="물품명, 판매자, 구매자 검색..." class="toss-input" style="margin-bottom:15px;" oninput="app.renderSalesList()">
+                <div id="sales-list" class="toss-card" style="padding-top:0; padding-bottom:0;"></div>
+            </div>
+
+            <!-- 오른쪽: 내 판매 로그 -->
+            <div class="toss-wrapper" style="background: var(--bg-card); border: 1px solid var(--border-color);">
+                <div class="toss-header" style="font-size: 20px;">📂 내 판매 기록</div>
+                <div id="my-sales-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+        </section>
+
+        <section id="vacation" class="section">
+            <div class="section-header">🏖️ 휴가 신청 및 조회</div>
+            <div class="card">
+                <div class="ui-section-box">
+                    <div class="ui-section-title">📝 휴가 신청서 작성</div>
+                    <div style="display:flex; gap:10px; margin-bottom:10px;">
+                        <div style="flex:1;">
+                            <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">시작일</label>
+                            <input type="date" id="vac-start" style="margin:0;">
+                        </div>
+                        <div style="flex:1;">
+                            <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">종료일</label>
+                            <input type="date" id="vac-end" style="margin:0;">
+                        </div>
+                    </div>
+                    <div style="margin-bottom:10px;">
+                        <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">사유</label>
+                        <input type="text" id="vac-reason" placeholder="예: 개인 사정, 병가 등" style="margin:0;">
+                    </div>
+                    <button class="btn btn-primary" style="width:100%;" onclick="app.requestVacation()">휴가 신청하기</button>
+                </div>
+                <div class="ui-divider"></div>
+                <h3 style="font-size:16px; margin-bottom:15px;">📋 내 휴가 신청 내역</h3>
+                <table id="my-vacation-table"><thead><tr><th>기간</th><th>사유</th><th>상태</th><th>신청일</th></tr></thead><tbody></tbody></table>
+            </div>
+        </section>
+
+        <section id="blacklist" class="section">
+            <div class="section-header">🚫 블랙리스트 관리</div>
+            <div id="admin-black-sec" class="card">
+                <div class="card-header">
+                    <h2 style="margin:0;">블랙리스트 등록 및 조회</h2>
+                </div>
+                <div id="adm-black-content-area" class="card-content">
+                    <div class="ui-section-box write-only">
+                        <div class="ui-section-title">🚫 블랙리스트 등록</div>
+                        <div style="display:flex; gap:10px; margin-bottom:10px;">
+                            <div style="flex:1;">
+                                <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">이름</label>
+                                <input type="text" id="adm-black-name" placeholder="예: 홍길동" style="margin:0;">
+                            </div>
+                            <div style="flex:1;">
+                                <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">고유번호 (ID)</label>
+                                <input type="text" id="adm-black-id" placeholder="숫자 ID" style="margin:0;">
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:10px; margin-bottom:10px;">
+                            <div style="flex:2;">
+                                <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">사유</label>
+                                <input type="text" id="adm-black-reason" placeholder="예: 비매너 행위" style="margin:0;">
+                            </div>
+                            <div style="flex:1;">
+                                <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">기간</label>
+                                <input type="text" id="adm-black-duration" placeholder="예: 3일" style="margin:0;">
+                            </div>
+                        </div>
+                        <button class="btn btn-danger" style="width:100%;" onclick="app.addBlacklist()">블랙리스트 등록</button>
+                    </div>
+                    <div class="ui-divider"></div>
+                    <h3 style="font-size:16px; margin-bottom:15px;">📋 블랙리스트 목록</h3>
+                    <table id="adm-black-table" style="margin-top:20px;"><thead><tr><th>이름(ID)</th><th>사유</th><th>기간</th><th>액션</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+        </section>
+
+        <section id="ranks" class="section">
+            <div class="card">
+                <h2>📊 이클립스 직급표</h2>
+                <div id="rank-display-area"></div>
+            </div>
+        </section>
+
+        <section id="admin" class="section">
+            <div id="admin-notice-sec" class="card">
+                <div class="card-header" onclick="app.toggleSection('adm-notice-content-area', this)">
+                    <h2 style="margin:0;">📢 공지사항 관리</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-notice-content-area" class="card-content">
+                    <div class="ui-section-box write-only">
+                        <div class="ui-section-title">📝 새 공지사항 작성 <button class="btn btn-danger btn-small" style="padding:4px 8px; font-size:11px;" onclick="app.resetNotices()">🗑️ 전체 초기화</button></div>
+                        <input type="text" id="adm-notice-title" placeholder="제목" style="margin-bottom:10px;">
+                        <textarea id="adm-notice-content" style="height:100px; margin-bottom:10px;" placeholder="내용"></textarea>
+                        <button class="btn btn-primary" style="width:100%;" onclick="app.saveNotice()">공지 등록</button>
+                    </div>
+                    <div class="ui-divider"></div>
+                    <h3 style="font-size:16px; margin-bottom:15px;">📋 등록된 공지 목록</h3>
+                    <table id="adm-notice-table" style="margin-top:20px;"></table>
+                </div>
+            </div>
+
+            <div id="admin-settings-sec" class="card" style="display:none;">
+                <div class="card-header" onclick="app.toggleSection('adm-settings-content-area', this)">
+                    <h2 style="margin:0;">⚙️ 정산 비율 설정</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-settings-content-area" class="card-content">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:15px;">
+                        <div style="background:rgba(232, 243, 255, 0.5); padding:15px; border-radius:12px; border:1px solid #D1E3FF;">
+                            <label style="display:block; margin-bottom:8px; font-weight:bold; font-size:14px; color:#1B64DA;">🔵 수익(%) (개인)</label>
+                            <input type="number" id="set-profit" style="margin:0; background:var(--bg-card);" placeholder="70" oninput="app.syncSettings('set-profit')">
+                        </div>
+                        <div style="background:rgba(255, 235, 238, 0.5); padding:15px; border-radius:12px; border:1px solid #FFCDD2;">
+                            <label style="display:block; margin-bottom:8px; font-weight:bold; font-size:14px; color:#B71C1C;">🔴 공계(%) (팩션)</label>
+                            <input type="number" id="set-public" style="margin:0; background:var(--bg-card);" placeholder="30" oninput="app.syncSettings('set-public')">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="width:100%; height:45px; font-size:16px;" onclick="app.saveSettings()">설정 저장</button>
+                    
+                    <div style="margin-top:15px; padding-top:15px; border-top:1px solid #EEE;">
+                        <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:14px;">관리자 접속 비밀번호 변경</label>
+                        <div style="display:flex; gap:10px;">
+                            <input type="text" id="new-admin-pw" placeholder="새 비밀번호" style="margin:0;">
+                            <button class="btn btn-primary" onclick="app.changeAdminPw()">변경</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-item-sec" class="card">
+                <div class="card-header" onclick="app.toggleSection('adm-item-content-area', this)">
+                    <h2 style="margin:0;">📦 물품 정보 관리</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-item-content-area" class="card-content">
+                    <div id="item-add-inputs" class="ui-section-box write-only">
+                        <div class="ui-section-title">📦 신규 물품 등록</div>
+                        <div style="margin-bottom:10px;">
+                            <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">물품명</label>
+                            <input type="text" id="adm-item-name" placeholder="예: 아메리카노" style="margin:0;">
+                        </div>
+                        <div style="display:flex; gap:10px; margin-bottom:10px;">
+                            <div style="flex:1; position:relative;">
+                                <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">가격</label>
+                                <input type="number" id="adm-item-price" placeholder="0" style="margin:0; width:100%;" oninput="app.showPricePreview('adm-item-price', 'adm-price-preview')">
+                                <div id="adm-price-preview" style="position:absolute; right:10px; top:38px; font-size:12px; color:#3182F6; font-weight:bold; pointer-events:none;"></div>
+                            </div>
+                            <div style="flex:1;">
+                                <label style="font-size:12px; color:var(--text-gray); font-weight:bold; margin-bottom:4px; display:block;">일일 제한</label>
+                                <input type="number" id="adm-item-limit" placeholder="0 (무제한)" style="margin:0;">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%;" onclick="app.addItem()">물품 등록</button>
+                    </div>
+                    <div class="ui-divider"></div>
+                    <h3 style="font-size:16px; margin-bottom:15px;">📋 등록된 물품 목록</h3>
+                    <table id="adm-item-table" style="margin-top:20px;">
+                        <thead><tr><th>물품명</th><th>가격</th><th>일일 제한</th><th>액션</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="admin-account-sec" class="card" style="display:none;">
+                <div class="card-header" onclick="app.toggleSection('adm-account-content-area', this)">
+                    <h2 style="margin:0;">🔍 계정 찾기</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-account-content-area" class="card-content">
+                    <div class="ui-section-box">
+                        <div class="ui-section-title">🔍 계정 검색</div>
+                        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
+                            <input type="text" id="adm-find-name" placeholder="닉네임 (이름)" style="margin:0; flex:1;">
+                            <input type="text" id="adm-find-id" placeholder="고유번호 (ID, 비번찾기용)" style="margin:0; flex:1;">
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn btn-primary" style="flex:1;" onclick="app.adminFindId()">ID 찾기</button>
+                            <button class="btn btn-primary" style="flex:1;" onclick="app.adminFindPw()">PW 찾기</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-stats-sec" class="card">
+                <div class="card-header" onclick="app.toggleSection('adm-stats-content-area', this)">
+                    <h2 style="margin:0;">📈 사원별 매출 및 근태</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-stats-content-area" class="card-content">
+                    <div class="ui-section-box">
+                        <div class="ui-section-title">📊 데이터 관리 및 내보내기</div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button class="btn btn-primary btn-small" onclick="app.downloadExcel()">📥 엑셀 저장</button>
+                            <div id="admin-reset-btns" class="write-only" style="display:none; gap:10px;">
+                                <button class="btn btn-danger btn-small" onclick="app.resetDuties()">🕒 출근 기록 초기화</button>
+                                <button class="btn btn-danger btn-small" onclick="app.resetSales()">💰 판매 장부 초기화</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ui-divider"></div>
+                    <h3 style="font-size:16px; margin-bottom:15px;">📋 사원별 통계</h3>
+                    <table id="adm-stats-table">
+                        <thead><tr><th>사원(번호)</th><th>누적판매</th><th>오늘판매</th><th>최근출근</th><th>최근퇴근</th><th>총 근무시간</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="admin-user-sec" class="card">
+                <div class="card-header" onclick="app.toggleSection('adm-user-content-area', this)">
+                    <h2 style="margin:0;">⚖️ 사원 가입 승인 및 관리</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-user-content-area" class="card-content">
+                    <div class="ui-section-box">
+                        <div class="ui-section-title">🔍 사원 검색 및 필터</div>
+                        <div style="display:flex; gap:10px;">
+                            <input type="text" id="adm-user-search" placeholder="이름 또는 ID 검색" style="margin:0;" oninput="app.renderUserTable()">
+                            <select id="adm-user-filter" style="margin:0; width:120px;" onchange="app.renderUserTable()">
+                                <option value="all">전체</option>
+                                <option value="wait">대기중</option>
+                                <option value="approved">승인됨</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ui-divider"></div>
+                    <h3 style="font-size:16px; margin-bottom:15px;">📋 사원 목록</h3>
+                    <table id="adm-user-table"><thead><tr><th>사원</th><th>상태</th><th>액션</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+
+            <div id="admin-vacation-sec" class="card">
+                <div class="card-header" onclick="app.toggleSection('adm-vacation-content-area', this)">
+                    <h2 style="margin:0;">🏖️ 휴가 신청 관리</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-vacation-content-area" class="card-content">
+                    <div class="ui-section-box">
+                        <div class="ui-section-title">🔍 신청 내역 필터</div>
+                        <select id="adm-vac-filter" style="margin:0;" onchange="app.renderAdminVacationList()">
+                            <option value="wait">대기중</option>
+                            <option value="all">전체</option>
+                            <option value="approved">승인됨</option>
+                            <option value="rejected">반려됨</option>
+                        </select>
+                    </div>
+                    <div class="ui-divider"></div>
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table id="adm-vacation-table"><thead><tr><th>사원</th><th>기간</th><th>사유</th><th>상태</th><th>액션</th></tr></thead><tbody></tbody></table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-log-sec" class="card">
+                <div class="card-header" onclick="app.toggleSection('adm-log-content-area', this)">
+                    <h2 style="margin:0;">📝 장부 수정/삭제 로그</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-log-content-area" class="card-content">
+                    <div class="ui-section-box write-only" style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:bold; font-size:14px;">로그 관리</span>
+                        <button id="btn-reset-logs" class="btn btn-danger btn-small" onclick="app.resetLogs('general')">🗑️ 로그 비우기</button>
+                    </div>
+                    <table id="adm-log-table"><thead><tr><th>시간</th><th>작업자</th><th>구분</th><th>내용</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+
+            <div id="admin-security-log-sec" class="card">
+                <div class="card-header" onclick="app.toggleSection('adm-sec-log-content-area', this)">
+                    <h2 style="margin:0;">🛡️ 보안 로그</h2>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div id="adm-sec-log-content-area" class="card-content">
+                    <div class="ui-section-box write-only" style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:bold; font-size:14px;">로그 관리</span>
+                        <button id="btn-reset-sec-logs" class="btn btn-danger btn-small" onclick="app.resetLogs('security')">🗑️ 로그 비우기</button>
+                    </div>
+                    <table id="adm-security-log-table"><thead><tr><th>시간</th><th>작업자</th><th>구분</th><th>내용</th></tr></thead><tbody></tbody></table>
+                </div>
+            </div>
+        </section>
+
+        <section id="notice-viewer" class="section">
+            <button class="btn" style="background:#EEE; margin-bottom:20px;" onclick="app.showSection('dashboard')">← 목록으로</button>
+            <div class="blog-post">
+                <div class="blog-title" id="view-title"></div>
+                <div class="blog-meta">
+                    <span id="view-author"></span> | <span id="view-date"></span>
+                </div>
+                <div id="view-content" class="blog-content"></div>
+            </div>
+        </section>
+    </main>
+    </div>
+
+    <script>
+        const app = {
+            // =================================================================
+            // 1. 데이터 및 초기 설정 (Data & Config)
+            // =================================================================
+            db: {
+                users: JSON.parse(localStorage.getItem('ec_u9_users') || '[{"id":"1","pw":"1234","name":"팩션장","ranks":["팩션장"],"status":"승인됨"}]'),
+                sales: JSON.parse(localStorage.getItem('ec_u9_sales') || '[]'),
+                duties: JSON.parse(localStorage.getItem('ec_u9_duties') || '[]'),
+                items: JSON.parse(localStorage.getItem('ec_u9_items') || '[{"name":"입장권","price":5000,"limit":0},{"name":"수리키트","price":10000,"limit":0}]'),
+                notices: JSON.parse(localStorage.getItem('ec_u9_notices') || '[]'),
+                blacklist: JSON.parse(localStorage.getItem('ec_u9_black') || '[]'),
+                vacations: JSON.parse(localStorage.getItem('ec_u9_vacations') || '[]'),
+                logs: JSON.parse(localStorage.getItem('ec_u9_logs') || '[]'),
+                settings: JSON.parse(localStorage.getItem('ec_u9_settings') || '{"profit":70,"public":30,"lastReset":0,"adminPw":"2004","darkMode":false,"optimized":false,"soundEnabled":false,"fontSize":"medium","maintenance":false}')
+            },
+            
+            // 런타임 상태 변수
+            currentUser: null,
+            timerInterval: null,
+            selectedVacationId: null,
+            adminLock: JSON.parse(localStorage.getItem('ec_u9_admin_lock') || '{"count":0,"until":0}'),
+            recoveryLock: JSON.parse(localStorage.getItem('ec_u9_recovery_lock') || '{"count":0,"until":0}'),
+            
+            // 상수 설정
+            rankStructure: {
+                "고위직": ["수제캔디", "롤리팝", "코튼 캔디", "록 캔디"],
+                "간부직": ["알사탕", "박하사탕", "청포도 사탕", "누룽지 사탕"],
+                "일반직": ["별사탕", "막대사탕", "캔디 벨트", "가루캔디"],
+                "특수직": ["이클립스 무설탕 캔디", "홍삼캔디"],
+                "인사팀": ["인사팀(교육팀)"],
+                "감사팀": ["감사팀"]
+            },
+            permissionRoles: ["팩션장", "부팩션장", "고위직", "간부직", "일반직", "특수직", "인사팀", "감사팀"],
+            panelNames: {
+                'admin-notice-sec': '공지사항 관리',
+                'admin-settings-sec': '정산 비율 설정',
+                'admin-item-sec': '물품 정보 관리',
+                'admin-account-sec': '계정 찾기',
+                'admin-stats-sec': '매출 및 근태 통계',
+                'admin-user-sec': '사원 가입/승인 관리',
+                'admin-vacation-sec': '휴가 신청 관리',
+                'admin-black-sec': '블랙리스트 관리',
+                'admin-log-sec': '장부 수정/삭제 로그',
+                'admin-security-log-sec': '보안 로그'
+            },
+            adminRanks: ["팩션장", "부팩션장"],
+
+            // =================================================================
+            // 2. 초기화 및 코어 로직 (Init & Core)
+            // =================================================================
+            init() {
+                const savedId = localStorage.getItem('ec_u9_auto_id');
+                if(savedId) {
+                    const user = this.db.users.find(u => u.id === savedId);
+                    if(user && user.status === '승인됨') {
+                        this.currentUser = user;
+                        this.onLoginSuccess();
+                    }
+                }
+                
+                if (this.db.settings.soundEnabled === undefined) this.db.settings.soundEnabled = false;
+                if (this.setFontSize) this.setFontSize(this.db.settings.fontSize || 'medium', false);
+
+                // 권한 설정 초기화 및 마이그레이션
+                if (!this.db.settings.panelPermissions) {
+                    this.db.settings.panelPermissions = {};
+                    // 기본값 설정 (구조 변경: { read: [], write: [] })
+                    const defaultPerms = {
+                        'admin-notice-sec': { read: ['팩션장', '부팩션장', '고위직', '감사팀'], write: ['팩션장', '부팩션장'] },
+                        'admin-settings-sec': { read: ['팩션장', '부팩션장'], write: ['팩션장', '부팩션장'] },
+                        'admin-item-sec': { read: ['팩션장', '부팩션장', '감사팀'], write: ['팩션장', '부팩션장'] }, // 고위직 제거됨
+                        'admin-account-sec': { read: ['팩션장', '부팩션장'], write: ['팩션장', '부팩션장'] },
+                        'admin-stats-sec': { read: ['팩션장', '부팩션장', '고위직', '감사팀'], write: ['팩션장', '부팩션장'] },
+                        'admin-user-sec': { read: ['팩션장', '부팩션장', '고위직', '감사팀', '인사팀'], write: ['팩션장', '부팩션장', '인사팀'] },
+                        'admin-vacation-sec': { read: ['팩션장', '부팩션장', '인사팀'], write: ['팩션장', '부팩션장', '인사팀'] },
+                        'admin-black-sec': { read: ['팩션장', '부팩션장', '고위직', '감사팀'], write: ['팩션장', '부팩션장', '고위직', '감사팀'] },
+                        'admin-log-sec': { read: ['팩션장', '부팩션장', '고위직', '감사팀'], write: ['팩션장', '부팩션장'] },
+                        'admin-security-log-sec': { read: ['팩션장', '부팩션장', '고위직', '감사팀'], write: ['팩션장', '부팩션장'] }
+                    };
+                    this.db.settings.panelPermissions = defaultPerms;
+                } else {
+                    let migrated = false;
+                    for (const key in this.db.settings.panelPermissions) {
+                        if (Array.isArray(this.db.settings.panelPermissions[key])) {
+                            const roles = this.db.settings.panelPermissions[key];
+                            // 기존 권한은 읽기/쓰기 모두 부여 (단, 팩션장/부팩션장은 항상 쓰기 포함)
+                            this.db.settings.panelPermissions[key] = { 
+                                read: roles, 
+                                write: roles.filter(r => ['팩션장', '부팩션장'].includes(r)) 
+                            };
+                            migrated = true;
+                        }
+                    }
+                    if (migrated) this.save();
+                }
+
+                if (this.db.settings.panelPermissions['admin-item-sec']) {
+                    const itemPerms = this.db.settings.panelPermissions['admin-item-sec'];
+                    if (itemPerms.read.includes('고위직')) {
+                        itemPerms.read = itemPerms.read.filter(r => r !== '고위직');
+                        this.save();
+                    }
+                }
+
+                // 블랙리스트 권한 업데이트 (고위직, 감사팀 쓰기 권한 추가)
+                if (this.db.settings.panelPermissions['admin-black-sec']) {
+                    const bp = this.db.settings.panelPermissions['admin-black-sec'];
+                    ['고위직', '감사팀'].forEach(r => {
+                        if (!bp.write.includes(r)) bp.write.push(r);
+                    });
+                    this.save();
+                }
+
+                if(this.db.settings.darkMode) document.body.classList.add('dark-mode');
+                if(this.db.settings.optimized) document.body.classList.add('optimized');
+
+                this.updateDBStatus();
+                
+                document.addEventListener('click', () => this.playClickSound());
+
+                // 자동 퇴근 처리 (페이지 이탈 시)
+                window.addEventListener('beforeunload', () => {
+                    if(this.currentUser) {
+                        const myLogs = this.db.duties.filter(d => d.uid === this.currentUser.id);
+                        if(myLogs.length > 0 && myLogs[0].type === '출근') {
+                            this.db.duties.unshift({ uid: this.currentUser.id, uname: this.currentUser.name, urank: this.currentUser.ranks[0]||'무직', type: '퇴근', date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString(), timestamp: Date.now() });
+                            localStorage.setItem('ec_u9_duties', JSON.stringify(this.db.duties));
+                        }
+                    }
+                });
+            },
+
+            save() {
+                localStorage.setItem('ec_u9_users', JSON.stringify(this.db.users));
+                localStorage.setItem('ec_u9_sales', JSON.stringify(this.db.sales));
+                localStorage.setItem('ec_u9_duties', JSON.stringify(this.db.duties));
+                localStorage.setItem('ec_u9_notices', JSON.stringify(this.db.notices));
+                localStorage.setItem('ec_u9_items', JSON.stringify(this.db.items));
+                localStorage.setItem('ec_u9_vacations', JSON.stringify(this.db.vacations));
+                localStorage.setItem('ec_u9_logs', JSON.stringify(this.db.logs));
+                localStorage.setItem('ec_u9_settings', JSON.stringify(this.db.settings));
+                this.updateDBStatus();
+            },
+            saveLock() {
+                localStorage.setItem('ec_u9_admin_lock', JSON.stringify(this.adminLock));
+            },
+            saveRecoveryLock() {
+                localStorage.setItem('ec_u9_recovery_lock', JSON.stringify(this.recoveryLock));
+            },
+
+            // =================================================================
+            // 3. 설정 및 UI 헬퍼 (Settings & UI Helpers)
+            // =================================================================
+            openSettings() {
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('settings-modal').style.display = 'block';
+                this.updateSettingsUI();
+            },
+            updateSettingsUI() {
+                const isDark = this.db.settings.darkMode;
+                document.getElementById('btn-theme-on').classList.toggle('active', isDark);
+                document.getElementById('btn-theme-off').classList.toggle('active', !isDark);
+
+                const isOpt = this.db.settings.optimized;
+                document.getElementById('btn-opt-on').classList.toggle('active', isOpt);
+                document.getElementById('btn-opt-off').classList.toggle('active', !isOpt);
+
+                const isSound = this.db.settings.soundEnabled === true;
+                document.getElementById('btn-sound-on').classList.toggle('active', isSound);
+                document.getElementById('btn-sound-off').classList.toggle('active', !isSound);
+
+                const fs = this.db.settings.fontSize || 'medium';
+                ['small', 'medium', 'large'].forEach(s => document.getElementById(`btn-font-${s.charAt(0)}`).classList.toggle('active', fs === s));
+            },
+            setTheme(enable) {
+                this.db.settings.darkMode = enable;
+                document.body.classList.toggle('dark-mode', enable);
+                this.save(); this.updateSettingsUI();
+            },
+            setOptimization(enable) {
+                this.db.settings.optimized = enable;
+                document.body.classList.toggle('optimized', enable);
+                this.save(); this.updateSettingsUI();
+            },
+            setSound(enable) {
+                this.db.settings.soundEnabled = enable;
+                this.save(); this.updateSettingsUI();
+            },
+
+            // DB 상태 표시
+            updateDBStatus() {
+                const size = new Blob([JSON.stringify(this.db)]).size;
+                const sizeStr = (size / 1024).toFixed(2) + ' KB';
+                const el = document.getElementById('db-status-text');
+                if(el) el.innerText = `이클립스 DB: 정상 (${sizeStr})`;
+                const el2 = document.getElementById('sidebar-db-status');
+                if(el2) el2.innerText = `DB: 정상 (${sizeStr})`;
+            },
+            showDBDetails() {
+                const size = new Blob([JSON.stringify(this.db)]).size;
+                const sizeStr = (size / 1024).toFixed(2) + ' KB';
+                const html = `
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px;"><b>👥 총 사원 수</b><div style="font-size:20px; color:var(--eclipse-blue);">${this.db.users.length}명</div></div>
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px;"><b>🛒 판매 기록</b><div style="font-size:20px; color:var(--eclipse-blue);">${this.db.sales.length}건</div></div>
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px;"><b>🕒 근태 기록</b><div style="font-size:20px; color:var(--eclipse-blue);">${this.db.duties.length}건</div></div>
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px;"><b>📦 등록 물품</b><div style="font-size:20px; color:var(--eclipse-blue);">${this.db.items.length}개</div></div>
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px;"><b>📢 공지사항</b><div style="font-size:20px; color:var(--eclipse-blue);">${this.db.notices.length}개</div></div>
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px;"><b>💾 데이터 용량</b><div style="font-size:20px; color:var(--eclipse-blue);">${sizeStr}</div></div>
+                `;
+                document.getElementById('db-stats-content').innerHTML = html;
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('db-details-modal').style.display = 'block';
+            },
+            
+            // 모달 및 알림
+            showAlert(title, msg, callback) {
+                document.getElementById('modal-title').innerText = title;
+                document.getElementById('modal-body').innerHTML = msg;
+                const btn = document.querySelector('#modal-footer button');
+                btn.onclick = () => {
+                    app.closeModal();
+                    if(callback) callback();
+                };
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('modal').style.display = 'block';
+            },
+            showConfirm(title, html, callback, yesButtonText = '확인') {
+                document.getElementById('confirm-title').innerText = title;
+                document.getElementById('confirm-body').innerHTML = html;
+                const yesBtn = document.getElementById('confirm-yes-btn');
+                yesBtn.innerText = yesButtonText;
+                yesBtn.onclick = () => {
+                    this.closeModal();
+                    callback();
+                };
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('confirm-modal').style.display = 'block';
+            },
+            closeModal() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); document.getElementById('modal-overlay').style.display = 'none'; },
+
+            playClickSound() {
+                if (this.db.settings.soundEnabled !== true) return;
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.05);
+                } catch(e) {}
+            },
+
+            // =================================================================
+            // 4. 인증 및 권한 (Auth & Permissions)
+            // =================================================================
+            login() {
+                const name = document.getElementById('login-name').value;
+                const id = document.getElementById('login-id').value;
+                const pw = document.getElementById('login-pw').value;
+                const user = this.db.users.find(u => u.id === id && u.name === name && u.pw === pw);
+                if(!name || !id || !pw) return this.showAlert("알림", "모든 정보를 입력해주세요.");
+                if(pw.length < 6) return this.showAlert("알림", "비밀번호는 6자 이상이어야 합니다.");
+                if(!user) return this.showAlert("로그인 실패", "정보가 일치하지 않습니다.");
+                if(user.status !== '승인됨') return alert("승인 대기 중입니다.");
+                if(document.getElementById('auto-login-check').checked) localStorage.setItem('ec_u9_auto_id', id);
+                this.currentUser = user;
+                this.onLoginSuccess();
+            },
+            findId() {
+                this.showAlert("알림", "아이디 찾기는 관리자(팩션장/부팩션장)에게 문의해주세요.");
+            },
+            findPw() {
+                this.showAlert("알림", "비밀번호 찾기는 관리자(팩션장/부팩션장)에게 문의해주세요.");
+            },
+
+            onLoginSuccess() {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-layout').style.display = 'flex';
+                this.updateUserSidebar();
+                this.checkPermissions();
+                this.refreshUI();
+                this.checkTimer();
+                setInterval(() => this.checkUpdateFlag(), 3000);
+            },
+            logout() { localStorage.removeItem('ec_u9_auto_id'); location.reload(); },
+
+            checkUpdateFlag() {
+                const user = this.db.users.find(u => u.id === this.currentUser.id);
+                if(user && user.needsRefresh) { delete user.needsRefresh; this.save(); location.reload(); }
+            },
+
+            showSection(id, el) {
+                if(id === 'admin') {
+                    if(document.getElementById('admin').classList.contains('active')) {
+                        this.showAlert("알림", "이미 팩션 관리 패널에 접속 중입니다.");
+                        return;
+                    }
+                    document.getElementById('admin-pw-input').value = '';
+                    document.getElementById('modal-overlay').style.display = 'block';
+                    document.getElementById('admin-auth-modal').style.display = 'block';
+                    return;
+                }
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+                const target = document.getElementById(id);
+                if(target) target.classList.add('active');
+                if(el) el.classList.add('active');
+            },
+
+            submitAdminAuth() {
+                const now = Date.now();
+                if (this.adminLock.until > now) {
+                    const remain = Math.ceil((this.adminLock.until - now) / 1000);
+                    const m = Math.floor(remain / 60);
+                    const s = remain % 60;
+                    document.getElementById('admin-auth-modal').style.display = 'none';
+                    return this.showAlert("🚫 접속 차단", `접속이 차단되었습니다.<br>${m}분 ${s}초 후에 다시 시도하세요.`);
+                }
+
+                const correctPw = this.db.settings.adminPw || '2004';
+                const inputPw = document.getElementById('admin-pw-input').value;
+
+                if(inputPw === correctPw) {
+                    this.adminLock.count = 0;
+                    this.adminLock.until = 0;
+                    this.saveLock();
+                    this.closeModal();
+                    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                    document.getElementById('admin').classList.add('active');
+                } else {
+                    this.adminLock.count++;
+                    document.getElementById('admin-auth-modal').style.display = 'none';
+                    if (this.adminLock.count >= 3) {
+                        this.adminLock.until = now + 5 * 60 * 1000; // 5분 차단
+                        this.showAlert("🚫 보안 경고", `비밀번호 3회 오류!<br>5분간 관리자 패널 접속이 제한됩니다.`);
+                    } else {
+                        this.showAlert("❌ 접속 실패", `비밀번호가 일치하지 않습니다. (${this.adminLock.count}/3)`);
+                    }
+                    // 접속 실패 로그 기록
+                    this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser.name, type: "접속실패", content: `관리자 패널 접속 시도 실패 (입력값: ${inputPw})` });
+                    this.saveLock();
+                    this.save(); // 로그 저장
+                    document.getElementById('admin-pw-input').value = '';
+                }
+            },
+
+            updateUserSidebar() {
+                document.getElementById('user-info-name').innerText = `${this.currentUser.name}(${this.currentUser.id})`;
+                document.getElementById('user-info-rank').innerText = this.currentUser.ranks.join(', ') || '무직';
+            },
+
+            hasPermission(allowedRoles) {
+                if (!allowedRoles || allowedRoles.length === 0) return false;
+                const userRanks = this.currentUser.ranks;
+                
+                // 1. 직접 매칭
+                if (userRanks.some(r => allowedRoles.includes(r))) return true;
+                // 2. 그룹 매칭
+                for (const role of allowedRoles) {
+                    if (this.rankStructure[role]) {
+                        if (userRanks.some(r => this.rankStructure[role].includes(r))) return true;
+                    }
+                }
+                return false;
+            },
+
+            checkPermissions() {
+                const perms = this.db.settings.panelPermissions;
+                let hasAnyAdminAccess = false;
+
+                // 각 패널별 권한 체크 및 표시/숨김
+                for (const [panelId, permsObj] of Object.entries(perms)) {
+                    const el = document.getElementById(panelId);
+                    if (el) {
+                        if (this.hasPermission(permsObj.read)) {
+                            el.style.display = 'block';
+                            hasAnyAdminAccess = true;
+                        } else {
+                            el.style.display = 'none';
+                        }
+                    }
+                }
+
+                // 블랙리스트 메뉴 버튼 제어
+                const blackBtn = document.getElementById('m-blacklist');
+                const blackPerms = perms['admin-black-sec'];
+                if (blackBtn && blackPerms) {
+                    if (this.hasPermission(blackPerms.read)) {
+                        blackBtn.style.display = 'block';
+                    } else {
+                        blackBtn.style.display = 'none';
+                    }
+                }
+
+                // 팩션장/부팩션장 전용 패널 (권한 설정 패널)
+                const isMaster = this.currentUser.ranks.some(r => this.adminRanks.includes(r));
+                if (isMaster) {
+                    if(document.getElementById('btn-open-perms')) document.getElementById('btn-open-perms').style.display = 'inline-block';
+                    hasAnyAdminAccess = true;
+                } else {
+                    if(document.getElementById('btn-open-perms')) document.getElementById('btn-open-perms').style.display = 'none';
+                }
+
+                const adminBtn = document.getElementById('admin-menu-btn');
+                // 팩션장/부팩션장이면 무조건 보임, 그 외에는 권한이 하나라도 있으면 보임
+                if (isMaster || hasAnyAdminAccess) adminBtn.style.display = 'block';
+                else adminBtn.style.display = 'none';
+
+                // 내부 요소 권한 (예: 물품 추가, 초기화 버튼) - 팩션장/부팩션장만 가능하도록 유지하거나 별도 설정 필요
+                // 현재는 팩션장/부팩션장만 물품 추가/초기화 가능하게 유지
+                document.getElementById('item-add-inputs').style.display = isMaster ? 'grid' : 'none';
+                document.getElementById('admin-reset-btns').style.display = isMaster ? 'flex' : 'none';
+            },
+
+            updateWritePermissions() {
+                const perms = this.db.settings.panelPermissions;
+                for (const [panelId, permsObj] of Object.entries(perms)) {
+                    const panel = document.getElementById(panelId);
+                    if (panel) {
+                        const hasWrite = this.hasPermission(permsObj.write);
+                        const writeElements = panel.querySelectorAll('.write-only');
+                        writeElements.forEach(el => {
+                            el.style.display = hasWrite ? '' : 'none';
+                        });
+                    }
+                }
+            },
+
+            openPermissionSettings() {
+                const perms = this.db.settings.panelPermissions;
+                let html = '';
+
+                for (const [panelId, panelName] of Object.entries(this.panelNames)) {
+                    const p = perms[panelId] || { read: [], write: [] };
+                    html += `<div class="perm-panel-group">
+                        <div class="perm-panel-title">${panelName}</div>
+                        <div class="perm-badges-area">`;
+                    
+                    this.permissionRoles.forEach(role => {
+                        const isRead = p.read.includes(role);
+                        const isWrite = p.write.includes(role);
+                        
+                        // 보기 권한 버튼
+                        html += `<div class="perm-badge ${isRead ? 'read-active' : ''}" onclick="this.classList.toggle('read-active')" data-panel="${panelId}" data-role="${role}" data-type="read">
+                            👁️ ${role}
+                        </div>`;
+                        // 수정 권한 버튼
+                        html += `<div class="perm-badge ${isWrite ? 'write-active' : ''}" onclick="this.classList.toggle('write-active')" data-panel="${panelId}" data-role="${role}" data-type="write">
+                            ✏️ ${role}
+                        </div>`;
+                    });
+                    html += `</div></div>`;
+                }
+                document.getElementById('perm-settings-body').innerHTML = html;
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('perm-settings-modal').style.display = 'block';
+            },
+
+            savePermissions() {
+                const newPerms = {};
+                // 초기화
+                for (const panelId of Object.keys(this.panelNames)) {
+                    newPerms[panelId] = { read: [], write: [] };
+                }
+
+                document.querySelectorAll('.perm-badge.read-active, .perm-badge.write-active').forEach(btn => {
+                    const pid = btn.dataset.panel;
+                    const role = btn.dataset.role;
+                    const type = btn.dataset.type; // 'read' or 'write'
+                    if (newPerms[pid] && newPerms[pid][type]) {
+                        newPerms[pid][type].push(role);
+                    }
+                });
+
+                this.db.settings.panelPermissions = newPerms;
+                this.save();
+                this.checkPermissions(); // 변경된 권한 즉시 적용
+                this.closeModal();
+                this.showAlert("알림", "권한 설정이 저장되었습니다.");
+            },
+
+            // =================================================================
+            // 5. 유틸리티 및 포맷팅 (Utils & Formatting)
+            // =================================================================
+            numberToKorean(num) {
+                if(!num) return '0';
+                const units = ['', '만', '억', '조', '경'];
+                const sub = ['', '십', '백', '천'];
+                const numStr = String(num);
+                let result = '';
+                
+                let chunkIdx = 0;
+                for(let i = numStr.length; i > 0; i -= 4) {
+                    const chunk = numStr.substring(Math.max(0, i - 4), i);
+                    const chunkInt = parseInt(chunk);
+                    
+                    if(chunkInt > 0) {
+                        let chunkStr = String(chunkInt);
+                        if(chunkIdx === 0) {
+                            let temp = '';
+                            const s = String(chunkInt);
+                            for(let j=0; j<s.length; j++) {
+                                const d = s[s.length-1-j];
+                                if(d !== '0') temp = d + sub[j] + ' ' + temp;
+                            }
+                            chunkStr = temp;
+                        }
+                        result = chunkStr + units[chunkIdx] + ' ' + result;
+                    }
+                    chunkIdx++;
+                }
+                return result.trim();
+            },
+
+            showPricePreview(inputId, previewId) {
+                const val = Number(document.getElementById(inputId).value);
+                const txt = this.numberToKorean(val);
+                document.getElementById(previewId).innerText = txt ? `(${txt}원)` : '';
+            },
+
+            calcPreview() {
+                const itemIdx = document.getElementById('sale-item').selectedIndex;
+                const qtyInput = document.getElementById('sale-qty').value;
+                const qty = Number(qtyInput);
+                
+                let price = 0;
+                if (itemIdx >= 0 && this.db.items[itemIdx]) price = this.db.items[itemIdx].price;
+                
+                const total = price * qty;
+                
+                document.getElementById('preview-total').innerText = total.toLocaleString() + '원';
+                const pRate = this.db.settings.profit / 100;
+                const pubRate = this.db.settings.public / 100;
+                document.getElementById('preview-profit').innerText = this.numberToKorean(Math.floor(total * pRate)) + '원';
+                document.getElementById('preview-public').innerText = this.numberToKorean(Math.floor(total * pubRate)) + '원';
+
+                // 일일 판매 제한 표시
+                const item = this.db.items[itemIdx];
+                if(item) {
+                    const limit = Number(item.limit) || 0;
+                    const buyerId = document.getElementById('sale-buyer-id').value;
+                    const buyerName = document.getElementById('sale-buyer').value || '구매자';
+                    if(limit > 0) {
+                        if(buyerId) {
+                            const today = new Date().toLocaleDateString();
+                            const current = this.db.sales.filter(s => s.date === today && s.buyerId === buyerId && s.item === item.name).reduce((a,b) => a + Number(b.qty), 0);
+                            const remaining = Math.max(0, limit - current);
+                            document.getElementById('sale-limit-info').innerText = `${buyerName} | 일일 제한: ${limit}개 / 현재 판매량 갯수: ${current}개 / 판매 가능한 수량: ${remaining}개`;
+                        } else {
+                            document.getElementById('sale-limit-info').innerText = `일일 제한: ${limit}개 (구매자 ID 입력 시 남은 수량 표시)`;
+                        }
+                    } else {
+                        document.getElementById('sale-limit-info').innerText = "";
+                    }
+                }
+            },
+
+            checkTimer() {
+                if(this.timerInterval) clearInterval(this.timerInterval);
+                const myLogs = this.db.duties.filter(d => d.uid === this.currentUser.id);
+                const lastLog = myLogs[0];
+                const timerEl = document.getElementById('work-timer');
+                
+                if (lastLog && lastLog.type === '출근') {
+                    // timestamp가 없으면(구버전 데이터) 현재 시간 기준으로 대충 처리하거나 0으로 표시될 수 있음
+                    const startTime = lastLog.timestamp || new Date().getTime(); 
+                    
+                    this.timerInterval = setInterval(() => {
+                        const now = Date.now();
+                        const diff = now - startTime;
+                        if(diff < 0) { timerEl.innerText = "00:00:00"; return; }
+                        
+                        const h = Math.floor(diff / 3600000);
+                        const m = Math.floor((diff % 3600000) / 60000);
+                        const s = Math.floor((diff % 60000) / 1000);
+                        
+                        timerEl.innerText = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                    }, 1000);
+                } else {
+                    timerEl.innerText = "00:00:00";
+                }
+            },
+
+            // 근무 시간 계산 (잠수 시간 제외 로직 적용)
+            calculateWorkTime(logs) {
+                if (!logs || logs.length === 0) return 0;
+                const sorted = logs.slice().sort((a,b) => (a.timestamp||0) - (b.timestamp||0));
+                let totalMs = 0; let start = 0;
+                sorted.forEach(l => {
+                    const ts = l.timestamp || 0; if(ts === 0) return;
+                    if(l.type === '출근') start = ts;
+                    else if((l.type === '퇴근' || l.type.startsWith('잠수')) && start > 0) { totalMs += (ts - start); start = 0; }
+                });
+                if(start > 0) totalMs += (Date.now() - start);
+                return totalMs;
+            },
+
+            openRankList(type) {
+                const todayStr = new Date().toLocaleDateString();
+                const now = new Date();
+                const thisMonth = now.getMonth() + 1;
+                let list = [];
+                if(type === 'today') list = this.db.sales.filter(s => s.date === todayStr);
+                else list = this.db.sales.filter(s => { const m = s.date.split('.')[1]; return m && parseInt(m.trim()) === thisMonth; });
+
+                const stats = {};
+                list.forEach(s => { stats[s.seller] = (stats[s.seller] || 0) + Number(s.price); });
+                const sorted = Object.entries(stats).sort((a,b) => b[1] - a[1]);
+
+                document.getElementById('rank-list-title').innerText = type === 'today' ? '👑 오늘의 판매 순위' : '🏆 월간 판매 순위';
+                document.getElementById('rank-list-body').innerHTML = sorted.map((r, i) => `<tr><td>${i+1}위</td><td>${r[0]}</td><td>${r[1].toLocaleString()}원</td></tr>`).join('') || '<tr><td colspan="3">데이터 없음</td></tr>';
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('rank-list-modal').style.display = 'block';
+            },
+
+            openWorkRankList() {
+                const users = this.db.users.filter(u => u.status === '승인됨');
+                const stats = users.map(u => {
+                    const logs = this.db.duties.filter(d => d.uid === u.id).sort((a,b) => (a.timestamp||0) - (b.timestamp||0));
+                    const totalMs = this.calculateWorkTime(logs);
+                    return { name: u.name, ms: totalMs };
+                });
+                stats.sort((a,b) => b.ms - a.ms);
+                const formatTime = (ms) => { const h = Math.floor(ms/3600000); const m = Math.floor((ms%3600000)/60000); return `${h}시간 ${m}분`; };
+                
+                document.getElementById('rank-list-title').innerText = '⏰ 근무 시간 순위';
+                document.getElementById('rank-list-body').innerHTML = stats.map((r, i) => `<tr><td>${i+1}위</td><td>${r.name}</td><td>${formatTime(r.ms)}</td></tr>`).join('') || '<tr><td colspan="3">데이터 없음</td></tr>';
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('rank-list-modal').style.display = 'block';
+            },
+            
+            renderStats(groupedData) {
+                const { salesBySeller, dutiesByUser } = groupedData;
+                const todayStr = new Date().toLocaleDateString();
+                const html = this.db.users.filter(u => u.status === '승인됨').map(u => {
+                    const uSales = salesBySeller[u.id] || [];
+                    const saved = u.savedSales || 0; // 저장된 누적 매출
+                    const currentTotal = uSales.reduce((a,b) => a + Number(b.price), 0);
+                    const total = saved + currentTotal;
+                    const todayVal = uSales.filter(s => s.date === todayStr).reduce((a,b) => a + Number(b.price), 0);
+                    
+                    // 총 근무시간 계산
+                    // dutiesByUser는 최신순(unshift)이므로 시간 계산을 위해 오름차순 정렬
+                    const totalMs = this.calculateWorkTime(dutiesByUser[u.id]);
+                    const workTimeStr = Math.floor(totalMs/3600000) + '시간 ' + Math.floor((totalMs%3600000)/60000) + '분 ' + Math.floor((totalMs%60000)/1000) + '초';
+
+                    // 최근 출퇴근 (역순 정렬된 원본 duties 사용 필요)
+                    const recentLogs = dutiesByUser[u.id] || []; 
+                    return `<tr><td>${u.name}(${u.id})</td><td>${this.numberToKorean(total)}원</td><td>${this.numberToKorean(todayVal)}원</td><td>${recentLogs.find(l=>l.type==='출근')?.time||'-'}</td><td>${recentLogs.find(l=>l.type==='퇴근')?.time||'-'}</td><td>${workTimeStr}</td></tr>`;
+                }).join('');
+                document.querySelector('#adm-stats-table tbody').innerHTML = html || '<tr><td colspan="6">데이터가 없습니다.</td></tr>';
+            },
+
+            renderRankTable() {
+                let rankHtml = "";
+                // 관리자 직급 먼저 표시
+                const masters = this.db.users.filter(u => u.status === '승인됨' && u.ranks.some(r => this.adminRanks.includes(r)));
+                if(masters.length) {
+                    rankHtml += `<div class="rank-group"><h4>대표 및 부대표</h4><table>`;
+                    masters.forEach(u => rankHtml += `<tr><td>${u.name}<span class="rank-id">(${u.id})</span></td><td>${u.ranks.join(', ')}</td></tr>`);
+                    rankHtml += `</table></div>`;
+                }
+                // 나머지 그룹별 표시
+                for(const group in this.rankStructure) {
+                    const groupUsers = this.db.users.filter(u => u.status === '승인됨' && u.ranks.some(r => this.rankStructure[group].includes(r)));
+                    if(groupUsers.length) {
+                        rankHtml += `<div class="rank-group"><h4>${group}</h4><table>`;
+                        groupUsers.forEach(u => rankHtml += `<tr><td>${u.name}<span class="rank-id">(${u.id})</span></td><td>${u.ranks.join(', ')}</td></tr>`);
+                        rankHtml += `</table></div>`;
+                    }
+                }
+                document.getElementById('rank-display-area').innerHTML = rankHtml || "<p>승인된 인원이 없습니다.</p>";
+            },
+
+            // ✨ 데이터 그룹화 헬퍼 함수 (성능 최적화)
+            groupData() {
+                const today = new Date().toLocaleDateString();
+                const thisMonth = new Date().getMonth() + 1;
+                
+                const salesBySeller = {};
+                const dutiesByUser = {};
+                const todayStats = {};
+                const monthStats = {};
+                let todayTotalSales = 0;
+
+                // Sales 한 번만 순회
+                for (const s of this.db.sales) {
+                    // By Seller
+                    if (!salesBySeller[s.sellerId]) salesBySeller[s.sellerId] = [];
+                    salesBySeller[s.sellerId].push(s);
+
+                    const price = Number(s.price);
+                    const qty = Number(s.qty);
+
+                    // Today
+                    if (s.date === today) {
+                        todayTotalSales += price;
+                        if (!todayStats[s.seller]) todayStats[s.seller] = { total: 0, qty: 0 };
+                        todayStats[s.seller].total += price;
+                        todayStats[s.seller].qty += qty;
+                    }
+
+                    // Month
+                    const m = s.date.split('.')[1];
+                    if (m && parseInt(m.trim()) === thisMonth) {
+                        if (!monthStats[s.seller]) monthStats[s.seller] = { total: 0, qty: 0 };
+                        monthStats[s.seller].total += price;
+                        monthStats[s.seller].qty += qty;
+                    }
+                }
+
+                // Duties 한 번만 순회
+                for (const d of this.db.duties) {
+                    if (!dutiesByUser[d.uid]) dutiesByUser[d.uid] = [];
+                    dutiesByUser[d.uid].push(d);
+                }
+
+                return { salesBySeller, dutiesByUser, todayStats, monthStats, todayTotalSales };
+            },
+
+            // 랭킹 배지 생성 헬퍼 (가시성 개선)
+            getRankBadge(i) {
+                const style = "width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:8px; font-weight:800; font-size:12px; margin-right:10px; flex-shrink:0; text-shadow: 0 1px 2px rgba(0,0,0,0.2);";
+                if(i===0) return `<span style="${style} background:#FFD700; color:#FFF; box-shadow:0 2px 4px rgba(255, 215, 0, 0.4);">1</span>`;
+                if(i===1) return `<span style="${style} background:#C0C0C0; color:#FFF;">2</span>`;
+                if(i===2) return `<span style="${style} background:#CD7F32; color:#FFF;">3</span>`;
+                return `<span style="${style} background:var(--bg-grey); color:var(--text-sub); text-shadow:none;"> ${i+1} </span>`;
+            },
+
+            // 출퇴근 기록 렌더링 (검색 기능 포함)
+            renderDashDutyList() {
+                const keyword = (document.getElementById('dash-duty-search')?.value || '').toLowerCase();
+                const list = this.db.duties.filter(d => 
+                    (d.uname && d.uname.toLowerCase().includes(keyword)) || 
+                    (d.urank && d.urank.toLowerCase().includes(keyword)) ||
+                    (d.type && d.type.toLowerCase().includes(keyword))
+                ).slice(0, 10);
+
+                document.getElementById('duty-list').innerHTML = list.map(d => `
+                    <div class="att-item ${d.type==='출근'?'status-in':d.type==='퇴근'?'status-out':'status-away'}" style="animation: slideUp 0.3s ease forwards;">
+                        <div class="att-left"><div class="att-date">${d.date}</div><div class="att-time">${d.time}</div><div class="att-user">${d.uname} (${d.urank})</div></div>
+                        <div class="att-badge ${d.type==='출근'?'att-in':d.type==='퇴근'?'att-out':'att-away'}">${d.type}</div>
+                    </div>
+                `).join('') || '<div style="text-align:center; color:#999; padding:20px;">검색 결과가 없습니다.</div>';
+            },
+
+            // 판매 장부 리스트 렌더링 (검색 기능 포함)
+            renderSalesList() {
+                const keyword = (document.getElementById('sales-search')?.value || '').toLowerCase();
+                // 원본 인덱스 유지를 위해 map 후 필터링
+                const list = this.db.sales.map((s, i) => ({...s, originalIdx: i})).filter(s => 
+                    (s.item && s.item.toLowerCase().includes(keyword)) ||
+                    (s.seller && s.seller.toLowerCase().includes(keyword)) ||
+                    (s.buyer && s.buyer.toLowerCase().includes(keyword)) ||
+                    (s.sellerId && String(s.sellerId).includes(keyword)) ||
+                    (s.buyerId && String(s.buyerId).includes(keyword))
+                );
+
+                document.getElementById('sales-list').innerHTML = list.map(s => `
+                    <div class="toss-list-item">
+                        <div class="toss-icon">💸</div>
+                        <div class="toss-info">
+                            <div class="toss-title">${s.item} <span style="color:#3182F6;">x${s.qty}</span></div>
+                            <div style="display:flex; flex-direction:column; gap:4px; margin-top:4px;">
+                                <div class="toss-desc"><span class="badge-role badge-seller">판매자</span> ${s.seller}(${s.sellerId})</div>
+                                <div class="toss-desc"><span class="badge-role badge-buyer">구매자</span> ${s.buyer}(${s.buyerId})</div>
+                            </div>
+                            <div class="toss-desc" style="margin-top:4px; font-size:12px;">${s.time}</div>
+                        </div>
+                        <div class="toss-right">
+                            <div class="toss-amount">${this.numberToKorean(s.price)}원</div>
+                            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px; margin-top:4px;">
+                                <div style="font-size:12px; color:#3182F6;">수익(${this.db.settings.profit}%) ${this.numberToKorean(Math.floor(s.price * (this.db.settings.profit/100)))}원</div>
+                                <div style="font-size:13px; color:#F04452; font-weight:800;">공계(${this.db.settings.public}%) ${this.numberToKorean(Math.floor(s.price * (this.db.settings.public/100)))}원</div>
+                            </div>
+                            <div style="margin-top:5px;">
+                                <button class="toss-act-btn" onclick="app.openEditSale(${s.originalIdx})">수정</button>
+                                <button class="toss-act-btn" style="color:#F04452;" onclick="app.delSale(${s.originalIdx})">삭제</button>
+                            </div>
+                        </div>
+                    </div>`).join('') || '<div style="text-align:center; color:#999; padding:20px;">검색 결과가 없습니다.</div>';
+            },
+
+            // =================================================================
+            // 6. 메인 UI 렌더링 (Main UI Rendering)
+            // =================================================================
+            refreshUI() {
+                // 점검 모드 체크
+                const isMaintenance = this.db.settings.maintenance;
+                const isDevBypass = sessionStorage.getItem('ec_dev_bypass');
+                const isAdmin = this.currentUser && this.currentUser.ranks.some(r => ['팩션장', '부팩션장'].includes(r));
+
+                if (isMaintenance && !isAdmin && !isDevBypass) {
+                    document.getElementById('app-layout').style.display = 'none';
+                    document.getElementById('maintenance-screen').style.display = 'flex';
+                    return; // 렌더링 중단
+                } else {
+                    document.getElementById('maintenance-screen').style.display = 'none';
+                    document.getElementById('app-layout').style.display = 'flex';
+                }
+
+                const groupedData = this.groupData();
+                this.renderStats(groupedData);
+                this.updateWritePermissions(); // 쓰기 권한에 따른 UI 갱신
+                this.renderRankTable();
+
+                document.getElementById('dash-summary').innerHTML = `
+                    <div class="stat-card dash-col-3">
+                        <div class="stat-icon" style="background:#E3F2FD; color:#1565C0;">💰</div>
+                        <div class="stat-info"><h4>오늘 매출액</h4><b>${this.numberToKorean(groupedData.todayTotalSales)}원</b></div>
+                    </div>
+                    <div class="stat-card dash-col-3">
+                        <div class="stat-icon" style="background:#E8F5E9; color:#2E7D32;">👨‍💼</div>
+                        <div class="stat-info"><h4>현재 근무자</h4><b>${this.db.users.filter(u=> { const logs=groupedData.dutiesByUser[u.id]; return logs && logs[0] && logs[0].type==='출근'; }).length}명</b></div>
+                    </div>
+                    <div class="stat-card dash-col-3">
+                        <div class="stat-icon" style="background:#FFF3E0; color:#EF6C00;">📦</div>
+                        <div class="stat-info"><h4>등록 물품수</h4><b>${this.db.items.length}종</b></div>
+                    </div>
+                    <div class="stat-card dash-col-3">
+                        <div class="stat-icon" style="background:#FFEBEE; color:#C62828;">🚫</div>
+                        <div class="stat-info"><h4>블랙리스트</h4><b>${this.db.blacklist.length}명</b></div>
+                    </div>
+                `;
+
+                // 출퇴근 상태 표시 업데이트
+                const myLog = this.db.duties.find(d => d.uid === this.currentUser.id);
+                let statusHtml = `<span style="color:#555">🌙 퇴근했습니다</span>`;
+                let controlsHtml = `
+                    <button class="btn btn-primary" style="flex:1; padding:12px;" onclick="app.logDuty('출근')">출근하기</button>
+                    <button class="btn" style="flex:1; padding:12px; background:var(--bg-input); border:1px solid var(--border-color); opacity:0.5; cursor:not-allowed;">퇴근하기</button>
+                `;
+
+                if (myLog && myLog.type === '출근') {
+                    statusHtml = `<span style="color:var(--success)">☀️ 근무 중입니다</span>`;
+                    controlsHtml = `
+                        <button class="btn" style="flex:1; padding:12px; background:#FFF3E0; color:#EF6C00; border:1px solid #FFE082;" onclick="app.openAwayModal()">💤 잠수</button>
+                        <button class="btn" style="flex:1; padding:12px; background:var(--bg-input); border:1px solid var(--border-color);" onclick="app.logDuty('퇴근')">퇴근하기</button>
+                    `;
+                } else if (myLog && myLog.type.startsWith('잠수')) {
+                    const reason = myLog.type.split('(')[1]?.replace(')', '') || '';
+                    statusHtml = `<span style="color:#EF6C00">💤 잠수 중 (${reason})</span>`;
+                    controlsHtml = `
+                        <button class="btn btn-primary" style="flex:1; padding:12px;" onclick="app.logDuty('복귀')">💼 업무 복귀</button>
+                    `;
+                }
+
+                document.getElementById('duty-status').innerHTML = statusHtml;
+                document.getElementById('duty-controls').innerHTML = controlsHtml;
+                
+                // 타이머 제어 (출근 상태일 때만 작동, 잠수 시 멈춤 혹은 계속? 보통 잠수는 근무시간 제외이므로 멈추는게 맞으나, 여기선 단순 표시용으로 둠. 요청에 따라 잠수도 로그에 남기므로 타이머는 출근 기준)
+                // 잠수 상태여도 '출근' 기록이 기준점이므로 타이머는 계속 돌아가게 둠 (총 근무시간 계산 시 잠수 시간을 뺄지는 나중에 로직 고도화 필요, 현재는 단순 로그)
+                if((!myLog || myLog.type === '퇴근') && this.timerInterval) { clearInterval(this.timerInterval); document.getElementById('work-timer').innerText = "00:00:00"; }
+
+                // 설정값 UI 반영
+                document.getElementById('set-profit').value = this.db.settings.profit;
+                document.getElementById('set-public').value = this.db.settings.public;
+                document.getElementById('lbl-profit').innerText = `수익(${this.db.settings.profit}%)`;
+                document.getElementById('lbl-public').innerText = `공계(${this.db.settings.public}%)`;
+
+                // 판매 장부 리스트
+                document.getElementById('sale-item').innerHTML = this.db.items.map(i => `<option>${i.name} (${this.numberToKorean(i.price)}원)</option>`).join('');
+                this.renderSalesList();
+
+                // 내 판매 기록 (오른쪽 패널)
+                // 원본 인덱스를 유지하기 위해 map으로 인덱스를 포함시킨 후 필터링
+                const mySales = this.db.sales.map((s, i) => ({...s, originalIdx: i})).filter(s => s.sellerId === this.currentUser.id);
+                document.getElementById('my-sales-list').innerHTML = mySales.map(s => `
+                    <div style="padding:15px; background:var(--bg-input); border-radius:12px; border:1px solid var(--border-color);">
+                        <div style="font-weight:bold; font-size:14px; margin-bottom:5px;">${s.item} x${s.qty}</div>
+                        <div style="font-size:12px; color:#666;">구매자: ${s.buyer}(${s.buyerId})</div>
+                        <div style="font-size:12px; color:#3182F6; font-weight:bold; margin-top:5px;">${this.numberToKorean(s.price)}원</div>
+                        <div style="margin-top:8px; padding-top:8px; border-top:1px solid #EEE; text-align:right;">
+                            <button class="toss-act-btn" onclick="app.openEditSale(${s.originalIdx})">수정</button>
+                            <button class="toss-act-btn" style="color:#F04452;" onclick="app.delSale(${s.originalIdx})">삭제</button>
+                        </div>
+                    </div>`).join('') || '<div style="text-align:center; color:#999; padding:20px;">기록 없음</div>';
+
+                const isMaster = this.currentUser?.ranks.includes('팩션장') || this.currentUser?.ranks.includes('부팩션장');
+                const hasItemWrite = this.hasPermission(this.db.settings.panelPermissions['admin-item-sec']?.write);
+                document.querySelector('#adm-item-table tbody').innerHTML = this.db.items.map((i, idx) => `
+                    <tr><td>${i.name}</td><td>${i.price.toLocaleString()}원</td><td>${i.limit ? i.limit+'개' : '무제한'}</td><td>
+                    ${hasItemWrite ? `<button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" onclick="app.openEditItem(${idx})">수정</button>
+                    <button class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="app.delItem(${idx})">삭제</button>` : '-'}</td></tr>`).join('');
+
+                this.renderUserTable();
+                this.renderVacationList();
+                this.renderAdminVacationList();
+
+                // 관리자 공지사항 테이블 (수정/삭제 버튼 추가)
+                const hasNoticeWrite = this.hasPermission(this.db.settings.panelPermissions['admin-notice-sec']?.write);
+                document.querySelector('#adm-notice-table').innerHTML = `<thead><tr><th>제목</th><th>작성자</th><th>날짜</th><th>액션</th></tr></thead><tbody>` + 
+                    this.db.notices.map(n => `<tr><td>${n.title}</td><td>${n.author}</td><td>${n.date}</td><td>
+                    ${hasNoticeWrite ? `<button class="btn btn-primary btn-small" style="padding:5px 10px; font-size:12px;" onclick="app.openEditNotice(${n.id})">수정</button> 
+                    <button class="btn btn-danger btn-small" style="padding:5px 10px; font-size:12px;" onclick="app.delNotice(${n.id})">삭제</button>` : '-'}</td></tr>`).join('') + `</tbody>`;
+
+                // 관리자 블랙리스트 테이블
+                const hasBlackWrite = this.hasPermission(this.db.settings.panelPermissions['admin-black-sec']?.write);
+                document.querySelector('#adm-black-table tbody').innerHTML = this.db.blacklist.map((b, idx) => `
+                    <tr><td>${b.name}(<span class="highlight-red">${b.id}</span>)</td><td>${b.reason}</td><td>${b.duration}</td><td>${hasBlackWrite ? `<button class="btn btn-danger btn-small" style="padding:5px 10px; font-size:12px;" onclick="app.delBlacklist(${idx})">해제</button>` : '-'}</td></tr>`).join('');
+
+                // 관리자 로그 테이블 (일반: 수정, 삭제 등)
+                const generalLogs = this.db.logs.filter(l => !['접속실패', '보안'].includes(l.type));
+                document.querySelector('#adm-log-table tbody').innerHTML = generalLogs.slice(0, 20).map(l => `<tr><td>${l.time}</td><td>${l.admin}</td><td style="color:var(--error)">${l.type}</td><td>${l.content}</td></tr>`).join('');
+
+                // 보안 로그 테이블 (접속실패, 보안)
+                const securityLogs = this.db.logs.filter(l => ['접속실패', '보안'].includes(l.type));
+                document.querySelector('#adm-security-log-table tbody').innerHTML = securityLogs.slice(0, 20).map(l => `<tr><td>${l.time}</td><td>${l.admin}</td><td style="color:var(--warning)">${l.type}</td><td>${l.content}</td></tr>`).join('');
+
+                // 대시보드 공지사항 (심플 디자인)
+                document.getElementById('notice-list').innerHTML = `<ul style="list-style:none; padding:0; margin:0;">` + 
+                    this.db.notices.slice(0, 5).map(n => `
+                    <li onclick="app.viewNotice(${n.id})" style="padding:12px 5px; border-bottom:1px solid rgba(0,0,0,0.05); cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:0.2s;" onmouseover="this.style.background='rgba(0,0,0,0.02)'" onmouseout="this.style.background='transparent'">
+                        <span style="font-weight:700; color:var(--error); font-size:15px;">[공지] <span style="color:var(--text-main); font-weight:500;">${n.title}</span></span>
+                        <span style="font-size:12px; color:#999; white-space:nowrap; margin-left:10px;">${n.date}</span>
+                    </li>`).join('') + `</ul>` + (this.db.notices.length === 0 ? '<div style="padding:20px; text-align:center; color:#999;">등록된 공지가 없습니다.</div>' : '');
+                
+                // 대시보드 출퇴근 리스트 (한눈에 보이게)
+                this.renderDashDutyList();
+
+                // 대시보드 미니 랭킹 (오늘)
+                // groupData에서 계산된 todayStats 사용
+                const sorted = Object.entries(groupedData.todayStats).sort((a,b) => b[1].total - a[1].total).slice(0, 5);
+                document.getElementById('mini-rank-list').innerHTML = sorted.map((r, i) => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:var(--bg-input); border-radius:12px; animation: slideUp 0.3s ease forwards; animation-delay: ${i*0.05}s; opacity:0;">
+                        <div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:800; color:${i===0?'#FFD700':i===1?'#C0C0C0':i===2?'#CD7F32':'var(--text-main)'}; width:20px; text-align:center;">${i+1}</span><span style="font-weight:600; color:var(--text-main);">${r[0]}</span></div>
+                        <div style="font-weight:700; color:#3182F6; font-size:14px;">${this.numberToKorean(r[1].total)}원 <span style="font-size:12px; color:var(--text-gray); font-weight:500;">(판매 ${r[1].qty}개)</span></div>
+                    </div>`).join('') || '<div style="text-align:center; color:#999; padding:20px;">데이터 없음</div>';
+
+                // 대시보드 미니 근무 랭킹
+                const users = this.db.users.filter(u => u.status === '승인됨');
+                const workStats = users.map(u => {
+                    const totalMs = this.calculateWorkTime(groupedData.dutiesByUser[u.id]);
+                    return { name: u.name, ms: totalMs };
+                }).sort((a,b) => b.ms - a.ms).slice(0, 5);
+
+                document.getElementById('mini-work-rank-list').innerHTML = workStats.map((r, i) => {
+                    const h = Math.floor(r.ms/3600000);
+                    const m = Math.floor((r.ms%3600000)/60000);
+                    const s = Math.floor((r.ms%60000)/1000);
+                    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:var(--bg-input); border-radius:12px; animation: slideUp 0.3s ease forwards; animation-delay: ${i*0.05}s; opacity:0;">
+                        <div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:800; color:${i===0?'#FFD700':i===1?'#C0C0C0':i===2?'#CD7F32':'var(--text-main)'}; width:20px; text-align:center;">${i+1}</span><span style="font-weight:600; font-size:14px; color:var(--text-main);">${r.name}</span></div>
+                        <div style="font-weight:700; color:#1DB45A; font-size:12px;">${h}시간 ${m}분 ${s}초</div>
+                    </div>`;
+                }).join('') || '<div style="text-align:center; color:#999; padding:20px;">데이터 없음</div>';
+
+                // 대시보드 미니 랭킹 (월간)
+                // groupData에서 계산된 monthStats 사용
+                const mSorted = Object.entries(groupedData.monthStats).sort((a,b) => b[1].total - a[1].total).slice(0, 5);
+                document.getElementById('mini-month-rank-list').innerHTML = mSorted.map((r, i) => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:var(--bg-input); border-radius:12px; animation: slideUp 0.3s ease forwards; animation-delay: ${i*0.05}s; opacity:0;">
+                        <div style="display:flex; align-items:center; gap:10px;"><span style="font-weight:800; color:${i===0?'#FFD700':i===1?'#C0C0C0':i===2?'#CD7F32':'var(--text-main)'}; width:20px; text-align:center;">${i+1}</span><span style="font-weight:600; color:var(--text-main);">${r[0]}</span></div>
+                        <div style="font-weight:700; color:#3182F6; font-size:14px;">${this.numberToKorean(r[1].total)}원 <span style="font-size:12px; color:var(--text-gray); font-weight:500;">(판매 ${r[1].qty}개)</span></div>
+                    </div>`).join('') || '<div style="text-align:center; color:#999; padding:20px;">데이터 없음</div>';
+            },
+
+            // =================================================================
+            // 7. 기능별 로직 (Features)
+            // =================================================================
+            openRankSettings(uid) {
+                if(uid === this.currentUser.id) return this.showAlert("알림", "자신의 설정은 변경할 수 없습니다.");
+                const user = this.db.users.find(u => u.id === uid);
+                const isHR = this.currentUser.ranks.includes("인사팀(교육팀)") && !this.currentUser.ranks.includes("팩션장");
+                
+                const targetIsBoss = user.ranks.some(r => ["팩션장", "부팩션장"].includes(r));
+                const iAmBoss = this.currentUser.ranks.some(r => ["팩션장", "부팩션장"].includes(r));
+                if(targetIsBoss && !iAmBoss) return this.showAlert("알림", "팩션장 및 부팩션장의 권한은 수정할 수 없습니다.");
+                
+                document.getElementById('target-user-id').value = uid;
+                let html = `<div class="rank-group"><h4>관리자 직급</h4>`;
+                this.adminRanks.forEach(r => {
+                    const disabled = isHR ? "disabled" : "";
+                    html += `<label class="rank-check ${disabled}"><input type="checkbox" id="set-rank-${r}" ${user.ranks.includes(r)?'checked':''} ${disabled}> ${r}</label>`;
+                });
+                html += `</div>`;
+                for(const [group, ranks] of Object.entries(this.rankStructure)) {
+                    html += `<div class="rank-group"><h4>${group}</h4>`;
+                    ranks.forEach(r => { html += `<label class="rank-check"><input type="checkbox" id="set-rank-${r}" ${user.ranks.includes(r)?'checked':''}> ${r}</label>`; });
+                    html += `</div>`;
+                }
+                document.getElementById('rank-select-area').innerHTML = html;
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('rank-modal').style.display = 'block';
+            },
+
+            renderUserTable() {
+                const keyword = (document.getElementById('adm-user-search')?.value || '').toLowerCase();
+                const filter = document.getElementById('adm-user-filter')?.value || 'all';
+                
+                const hasUserWrite = this.hasPermission(this.db.settings.panelPermissions['admin-user-sec']?.write);
+                
+                const filtered = this.db.users.filter(u => {
+                    if(filter === 'wait' && u.status !== '대기중') return false;
+                    if(filter === 'approved' && u.status !== '승인됨') return false;
+                    if(keyword && !u.name.toLowerCase().includes(keyword) && !u.id.includes(keyword)) return false;
+                    return true;
+                });
+
+                document.querySelector('#adm-user-table tbody').innerHTML = filtered.map(u => `
+                    <tr><td>${u.name}(${u.id})</td><td><span class="${u.status==='대기중'?'status-wait':'status-done'}">${u.status}</span></td>
+                    <td>${hasUserWrite ? `<button class="btn btn-primary" onclick="app.openRankSettings('${u.id}')">직급/승인 관리</button>
+                    ${u.id === '1' ? '' : `<button class="btn btn-danger" onclick="app.kick('${u.id}')">추방</button>`}` : '-'}</td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center; padding:20px; color:#999;">데이터가 없습니다.</td></tr>';
+            },
+
+            // 휴가 신청 관련 로직
+            requestVacation() {
+                const start = document.getElementById('vac-start').value;
+                const end = document.getElementById('vac-end').value;
+                const reason = document.getElementById('vac-reason').value;
+                if(!start || !end || !reason) return this.showAlert("알림", "모든 항목을 입력해주세요.");
+                if(start > end) return this.showAlert("알림", "종료일이 시작일보다 빠를 수 없습니다.");
+
+                this.db.vacations.unshift({
+                    id: Date.now(),
+                    uid: this.currentUser.id,
+                    name: this.currentUser.name,
+                    rank: this.currentUser.ranks[0] || '무직',
+                    startDate: start,
+                    endDate: end,
+                    reason: reason,
+                    status: '대기중',
+                    requestDate: new Date().toLocaleDateString()
+                });
+                this.save(); this.refreshUI();
+                document.getElementById('vac-start').value = '';
+                document.getElementById('vac-end').value = '';
+                document.getElementById('vac-reason').value = '';
+                this.showAlert("완료", "휴가 신청이 완료되었습니다.");
+            },
+            renderVacationList() {
+                const myVacations = this.db.vacations.filter(v => v.uid === this.currentUser.id);
+                document.querySelector('#my-vacation-table tbody').innerHTML = myVacations.map(v => `
+                    <tr><td>${v.startDate} ~ ${v.endDate}</td><td>${v.reason}</td>
+                    <td><span class="${v.status==='대기중'?'status-wait':v.status==='승인됨'?'status-done':'highlight-red'}">${v.status}</span></td>
+                    <td>${v.requestDate}</td></tr>
+                `).join('') || '<tr><td colspan="4" style="text-align:center; padding:20px; color:#999;">신청 내역이 없습니다.</td></tr>';
+            },
+            renderAdminVacationList() {
+                const filter = document.getElementById('adm-vac-filter')?.value || 'wait';
+                const hasWrite = this.hasPermission(this.db.settings.panelPermissions['admin-vacation-sec']?.write);
+                
+                const list = this.db.vacations.filter(v => filter === 'all' ? true : (filter === 'wait' ? v.status === '대기중' : (filter === 'approved' ? v.status === '승인됨' : v.status === '반려됨'))).sort((a,b) => b.id - a.id);
+                
+                document.querySelector('#adm-vacation-table tbody').innerHTML = list.map(v => `
+                    <tr>
+                        <td style="white-space:nowrap;">${v.name}(${v.rank})</td>
+                        <td style="white-space:nowrap;">${v.startDate} ~ ${v.endDate}</td>
+                        <td>${v.reason}</td>
+                        <td style="text-align:center;">
+                            <span class="${v.status==='대기중'?'status-wait':v.status==='승인됨'?'status-done':'highlight-red'}">${v.status}</span>
+                            ${v.status === '승인됨' && v.processedDate ? `<div style="font-size:11px; color:var(--text-gray);">(${v.processedDate})</div>` : ''}
+                        </td>
+                        <td style="text-align:center;">
+                            ${(v.status === '대기중' && hasWrite) ? `
+                            <div style="display:flex; justify-content:center; gap:5px;">
+                                <button class="btn btn-primary btn-small" onclick="app.openVacationProcess(${v.id}, 'approve')">수락</button>
+                                <button class="btn btn-danger btn-small" onclick="app.openVacationProcess(${v.id}, 'reject')">거절</button>
+                            </div>` : '-'}
+                        </td>
+                    </tr>
+                `).join('') || '<tr><td colspan="5" style="text-align:center; padding:20px; color:#999;">데이터가 없습니다.</td></tr>';
+            },
+            
+            openVacationProcess(id, type) {
+                const v = this.db.vacations.find(x => x.id === id);
+                if(!v) return;
+                
+                document.getElementById('vac-proc-id').value = id;
+                document.getElementById('vac-proc-type').value = type;
+                document.getElementById('vac-proc-title').innerText = type === 'approve' ? '휴가 수락' : '휴가 거절';
+                document.getElementById('vac-proc-msg').innerText = type === 'approve' 
+                    ? `${v.name}님의 휴가 신청을 수락하시겠습니까?` 
+                    : `${v.name}님의 휴가 신청을 거절하시겠습니까?`;
+                
+                document.getElementById('vac-reject-area').style.display = type === 'reject' ? 'block' : 'none';
+                document.getElementById('vac-reject-reason').value = '';
+                
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('vacation-process-modal').style.display = 'block';
+            },
+
+            submitVacationProcess() {
+                const id = Number(document.getElementById('vac-proc-id').value);
+                const type = document.getElementById('vac-proc-type').value;
+                const v = this.db.vacations.find(x => x.id === id);
+                
+                if (type === 'approve') {
+                    v.status = '승인됨';
+                    v.processedDate = new Date().toLocaleDateString();
+                } else {
+                    const reason = document.getElementById('vac-reject-reason').value;
+                    if(!reason) return alert("거절 사유를 입력해주세요.");
+                    v.status = '반려됨';
+                    v.reason = v.reason + ` (거절사유: ${reason})`;
+                }
+                
+                this.save();
+                this.refreshUI();
+                this.closeModal();
+            },
+
+            confirmRankAndApprove() {
+                const uid = document.getElementById('target-user-id').value;
+                const user = this.db.users.find(u => u.id === uid);
+                const selected = [];
+                document.querySelectorAll('#rank-select-area input[type=checkbox]:checked').forEach(cb => selected.push(cb.id.replace('set-rank-', '')));
+                user.ranks = selected; user.status = '승인됨'; user.needsRefresh = true;
+                this.save(); this.closeModal(); this.refreshUI();
+                alert(`${user.name} 사원의 승인 및 직급 설정이 완료되었습니다.`);
+            },
+
+            openEditItem(idx) {
+                const item = this.db.items[idx];
+                document.getElementById('edit-item-idx').value = idx;
+                document.getElementById('edit-item-name').value = item.name;
+                document.getElementById('edit-item-price').value = item.price;
+                document.getElementById('edit-item-limit').value = item.limit || 0;
+                this.showPricePreview('edit-item-price', 'edit-price-preview');
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('edit-item-modal').style.display = 'block';
+            },
+            submitEditItem() {
+                const idx = document.getElementById('edit-item-idx').value;
+                this.db.items[idx].name = document.getElementById('edit-item-name').value;
+                this.db.items[idx].price = Number(document.getElementById('edit-item-price').value);
+                this.db.items[idx].limit = Number(document.getElementById('edit-item-limit').value);
+                this.save(); this.closeModal(); this.refreshUI();
+            },
+            openEditSale(idx) {
+                const s = this.db.sales[idx];
+                document.getElementById('edit-sale-idx').value = idx;
+                document.getElementById('edit-sale-buyer').value = s.buyer;
+                document.getElementById('edit-sale-qty').value = s.qty;
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('edit-sale-modal').style.display = 'block';
+            },
+            submitEditSale() {
+                const idx = document.getElementById('edit-sale-idx').value;
+                const s = this.db.sales[idx];
+                const unitPrice = s.price / s.qty;
+                s.buyer = document.getElementById('edit-sale-buyer').value;
+                const oldQty = s.qty;
+                s.qty = Number(document.getElementById('edit-sale-qty').value);
+                s.price = unitPrice * s.qty;
+                this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser.name, type: "수정", content: `${s.seller}의 판매기록 수정 (구매자:${s.buyer}(${s.buyerId}), 수량:${oldQty}->${s.qty})` });
+                this.save(); this.closeModal(); this.refreshUI();
+            },
+            delSale(idx) { 
+                // 삭제 권한 체크 (팩션장/부팩션장만 가능)
+                const isBoss = this.currentUser.ranks.some(r => ["팩션장", "부팩션장"].includes(r));
+                if(!isBoss) return alert("삭제 권한이 없습니다. (수정만 가능)");
+                
+                this.showConfirm("⚠️ 판매 기록 삭제", "정말 이 판매 기록을 삭제하시겠습니까?", () => {
+                    const s = this.db.sales[idx];
+                    this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser.name, type: "삭제", content: `${s.seller}의 판매기록 삭제 (구매자:${s.buyer}(${s.buyerId}), 품목:${s.item})` });
+                    this.db.sales.splice(idx, 1);
+                    this.save();
+                    this.refreshUI();
+                }, "삭제");
+            },
+            addItem() {
+                const name = document.getElementById('adm-item-name').value;
+                const price = Number(document.getElementById('adm-item-price').value);
+                const limit = Number(document.getElementById('adm-item-limit').value) || 0;
+                if(!name || !price) return;
+                this.db.items.push({name, price, limit}); this.save(); this.refreshUI();
+                document.getElementById('adm-item-name').value = ''; document.getElementById('adm-item-price').value = ''; document.getElementById('adm-price-preview').innerText = ''; document.getElementById('adm-item-limit').value = '';
+            },
+            delItem(idx) { this.db.items.splice(idx, 1); this.save(); this.refreshUI(); },
+            addSale() {
+                const item = this.db.items[document.getElementById('sale-item').selectedIndex];
+                const qty = document.getElementById('sale-qty').value;
+                const buyer = document.getElementById('sale-buyer').value;
+                const buyerId = document.getElementById('sale-buyer-id').value;
+                
+                if(!buyer || !buyerId) {
+                    document.getElementById('modal-title').innerText = "알림";
+                    document.getElementById('modal-body').innerHTML = `<div style="text-align:center; padding:10px;"><b>구매자 이름이랑 고유번호를 적어주세요.</b></div>`;
+                    document.getElementById('modal-overlay').style.display = 'block';
+                    document.getElementById('modal').style.display = 'block';
+                    return;
+                }
+
+                const black = this.db.blacklist.find(b => b.id === buyerId);
+                if(black) {
+                    document.getElementById('modal-title').innerText = "🚫 블랙리스트 경고";
+                    document.getElementById('modal-body').innerHTML = `<b style="color:red; font-size:18px;">블랙리스트에 등록된 사용자입니다.</b><br><br>이름: ${black.name}<br>고유번호: ${black.id}<br>사유: ${black.reason}<br>기간: ${black.duration}<br><br>판매 장부에 기록되지 않습니다.`;
+                    document.getElementById('modal-overlay').style.display = 'block';
+                    document.getElementById('modal').style.display = 'block';
+                    return;
+                }
+                if(!qty) return;
+                
+                // 물품별 일일 제한 체크
+                const today = new Date().toLocaleDateString();
+                const itemLimit = Number(item.limit) || 0;
+                if (itemLimit > 0) {
+                    const currentItemQty = this.db.sales.filter(s => s.date === today && s.buyerId === buyerId && s.item === item.name).reduce((a,b) => a + Number(b.qty), 0);
+                    if (currentItemQty + Number(qty) > itemLimit) {
+                        const exceeded = (currentItemQty + Number(qty)) - itemLimit;
+                        document.getElementById('modal-title').innerText = "⚠️ 물품 구매 제한";
+                        document.getElementById('modal-body').innerHTML = `<div style="text-align:center;">
+                            <b style="color:#F04452; font-size:16px;">${buyer}(${buyerId})님은 해당 물품의 하루 구매 제한을 초과했습니다.</b><br><br>
+                            <div style="background:var(--bg-input); padding:15px; border-radius:12px; text-align:left; font-size:14px;">
+                                현재 구매: <b>${currentItemQty}개</b><br>
+                                초과 수량: <b style="color:#F04452;">${exceeded}개</b>
+                            </div>
+                        </div>`;
+                        document.getElementById('modal-overlay').style.display = 'block';
+                        document.getElementById('modal').style.display = 'block';
+                        return;
+                    }
+                }
+
+                this.db.sales.unshift({ seller: this.currentUser.name, sellerId: this.currentUser.id, buyer: document.getElementById('sale-buyer').value, buyerId: document.getElementById('sale-buyer-id').value, item: item.name, qty, price: item.price * qty, time: new Date().toLocaleTimeString(), date: new Date().toLocaleDateString() });
+                this.save(); this.refreshUI();
+                document.getElementById('sale-qty').value = ''; this.calcPreview();
+            },
+            
+            // 잠수 기능 관련
+            openAwayModal() {
+                document.getElementById('away-custom-input-area').style.display = 'none';
+                document.getElementById('away-custom-reason').value = '';
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('away-modal').style.display = 'block';
+            },
+            toggleAwayInput() {
+                const area = document.getElementById('away-custom-input-area');
+                area.style.display = area.style.display === 'none' ? 'block' : 'none';
+            },
+            selectAwayReason(reason) {
+                this.logDuty(`잠수(${reason})`);
+                this.closeModal();
+            },
+            submitAwayCustom() {
+                const reason = document.getElementById('away-custom-reason').value;
+                if(!reason) return alert("사유를 입력해주세요.");
+                this.logDuty(`잠수(${reason})`);
+                this.closeModal();
+            },
+
+            logDuty(type) {
+                const myLogs = this.db.duties.filter(d => d.uid === this.currentUser.id);
+                const lastType = myLogs.length > 0 ? myLogs[0].type : '퇴근';
+                
+                // 중복 상태 방지 (단, 잠수->복귀는 허용)
+                if(lastType === type) return this.showAlert("알림", `이미 ${type} 상태입니다.`);
+
+                // 복귀 처리: '출근'으로 기록하되, 화면엔 '복귀'로 표시되었음. 실제 DB엔 '출근'으로 저장하여 근무시간 계산 유지
+                if(type === '복귀') {
+                    this.db.duties.unshift({ uid: this.currentUser.id, uname: this.currentUser.name, urank: this.currentUser.ranks[0]||'무직', type: '출근', date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString(), timestamp: Date.now() });
+                    this.save(); this.refreshUI(); this.checkTimer();
+                    return;
+                }
+                this.db.duties.unshift({ uid: this.currentUser.id, uname: this.currentUser.name, urank: this.currentUser.ranks[0]||'무직', type, date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString(), timestamp: Date.now() });
+                this.save(); this.refreshUI(); this.checkTimer();
+            },
+            saveNotice() {
+                const title = document.getElementById('adm-notice-title').value;
+                const content = document.getElementById('adm-notice-content').value;
+                if(!title || !content) return;
+                const d = new Date();
+                const dateStr = `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+                this.db.notices.unshift({ id: Date.now(), title, content, author: this.currentUser.name, date: dateStr });
+                this.save(); this.refreshUI();
+            },
+            resetNotices() {
+                this.showConfirm("📢 공지사항 초기화", "⚠️ 모든 공지사항을 삭제하시겠습니까?", () => {
+                    this.db.notices = [];
+                    this.save(); this.refreshUI();
+                }, "초기화");
+            },
+            syncSettings(id) {
+                let val = Number(document.getElementById(id).value);
+                if(val > 100) { val = 100; document.getElementById(id).value = 100; }
+                if(val < 0) { val = 0; document.getElementById(id).value = 0; }
+                if(id === 'set-profit') {
+                    document.getElementById('set-public').value = 100 - val;
+                } else {
+                    document.getElementById('set-profit').value = 100 - val;
+                }
+            },
+            saveSettings() {
+                const p = Number(document.getElementById('set-profit').value);
+                const pub = Number(document.getElementById('set-public').value);
+                this.db.settings = { ...this.db.settings, profit: p, public: pub }; this.save(); this.refreshUI();
+                document.getElementById('modal-title').innerText = "알림";
+                document.getElementById('modal-body').innerHTML = `<div style="text-align:center; padding:20px;"><div style="font-size:40px; margin-bottom:10px;">✅</div><b>설정이 저장되었습니다.</b></div>`;
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('modal').style.display = 'block';
+            },
+            changeAdminPw() {
+                const newPw = document.getElementById('new-admin-pw').value;
+                if(!newPw) return this.showAlert("알림", "새 비밀번호를 입력해주세요.");
+                this.db.settings.adminPw = newPw;
+                this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser.name, type: "보안", content: "관리자 접속 비밀번호 변경" });
+                this.save();
+                this.showAlert("알림", "관리자 접속 비밀번호가 변경되었습니다.");
+                document.getElementById('new-admin-pw').value = '';
+            },
+            adminFindId() {
+                const name = document.getElementById('adm-find-name').value;
+                if(!name) return this.showAlert("알림", "닉네임을 입력해주세요.");
+                const user = this.db.users.find(u => u.name === name);
+                if(user) this.showAlert("조회 결과", `[${name}]님의 고유번호: <b style="color:var(--eclipse-blue)">${user.id}</b>`);
+                else this.showAlert("조회 실패", "해당 닉네임의 사용자를 찾을 수 없습니다.");
+            },
+            adminFindPw() {
+                const name = document.getElementById('adm-find-name').value;
+                const id = document.getElementById('adm-find-id').value;
+                if(!name || !id) return this.showAlert("알림", "닉네임과 고유번호를 모두 입력해주세요.");
+                const user = this.db.users.find(u => u.name === name && u.id === id);
+                if(user) this.showAlert("조회 결과", `[${name}]님의 비밀번호: <b style="color:var(--eclipse-blue)">${user.pw}</b>`);
+                else this.showAlert("조회 실패", "정보가 일치하는 사용자를 찾을 수 없습니다.");
+            },
+            openEditNotice(id) {
+                const n = this.db.notices.find(x => x.id === id);
+                document.getElementById('edit-notice-id').value = id;
+                document.getElementById('edit-notice-title').value = n.title;
+                document.getElementById('edit-notice-content').value = n.content;
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('edit-notice-modal').style.display = 'block';
+            },
+            submitEditNotice() {
+                const id = Number(document.getElementById('edit-notice-id').value);
+                const n = this.db.notices.find(x => x.id === id);
+                n.title = document.getElementById('edit-notice-title').value;
+                n.content = document.getElementById('edit-notice-content').value;
+                this.save(); this.closeModal(); this.refreshUI();
+            },
+            delNotice(id) {
+                this.showConfirm("📢 공지사항 삭제", "해당 공지사항을 삭제하시겠습니까?", () => {
+                    this.db.notices = this.db.notices.filter(x => x.id !== id);
+                    this.save();
+                    this.refreshUI();
+                }, "삭제");
+            },
+            addBlacklist() {
+                const id = document.getElementById('adm-black-id').value;
+                const name = document.getElementById('adm-black-name').value;
+                const reason = document.getElementById('adm-black-reason').value;
+                const duration = document.getElementById('adm-black-duration').value;
+                if(!id || !reason || !name || !duration) return alert("모든 항목을 입력해주세요.");
+                this.db.blacklist.push({ id, name, reason, duration }); this.save(); this.refreshUI();
+            },
+            delBlacklist(idx) {
+                this.showConfirm("🚫 블랙리스트 해제", "해당 사용자를 블랙리스트에서 해제하시겠습니까?", () => {
+                    this.db.blacklist.splice(idx, 1); this.save(); this.refreshUI();
+                }, "해제");
+            },
+            viewNotice(id) {
+                const n = this.db.notices.find(x => x.id === id);
+                this.showSection('notice-viewer');
+                document.getElementById('view-title').innerText = n.title;
+                document.getElementById('view-author').innerText = n.author;
+                document.getElementById('view-date').innerText = n.date;
+                document.getElementById('view-content').innerText = n.content;
+            },
+            openRegister() { document.getElementById('modal-overlay').style.display = 'block'; document.getElementById('reg-modal').style.display = 'block'; },
+            submitRegister() {
+                const name = document.getElementById('reg-name').value;
+                const id = document.getElementById('reg-id').value;
+                const pw = document.getElementById('reg-pw').value;
+                if(!name || !id || !pw) return this.showAlert("알림", "정보를 입력해주세요.");
+                if(pw.length < 6) return this.showAlert("알림", "비밀번호는 6자 이상이어야 합니다.");
+                if(this.db.users.find(u => u.id === id)) return alert("이미 존재하는 ID");
+                this.db.users.push({ id, name, pw, ranks: [], status: '대기중' });
+                this.save(); this.closeModal(); alert("가입 신청 완료!");
+            },
+            kick(id) { 
+                if(id === this.currentUser.id) return this.showAlert("알림", "자기 자신은 추방할 수 없습니다.");
+                this.showConfirm("⚠️ 추방 확인", "정말 해당 사원을 추방하시겠습니까?<br>이 작업은 되돌릴 수 없습니다.", () => {
+                    this.db.users = this.db.users.filter(u=>u.id!==id); this.save(); this.refreshUI(); 
+                }, "추방");
+            },
+            resetSales() {
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('reset-sales-modal').style.display = 'block';
+            },
+            processResetSales(type) {
+                this.closeModal(); // 옵션 모달 닫기
+                
+                if (type === 'today') {
+                    this.showConfirm("📅 오늘 장부 초기화", "현재 장부 기록을 정리하고 누적 매출에 합산합니다.<br>진행하시겠습니까?", () => {
+                        // 1. 현재 장부의 매출을 각 사원의 savedSales에 합산
+                        const salesByUser = {};
+                        this.db.sales.forEach(s => {
+                            salesByUser[s.sellerId] = (salesByUser[s.sellerId] || 0) + Number(s.price);
+                        });
+                        this.db.users.forEach(u => {
+                            if (salesByUser[u.id]) {
+                                u.savedSales = (u.savedSales || 0) + salesByUser[u.id];
+                            }
+                        });
+                        // 2. 장부 비우기
+                        this.db.sales = [];
+                        this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser.name, type: "보안", content: "판매 장부 초기화 (누적 보존)" });
+                        this.save(); this.refreshUI(); this.showAlert("완료", "장부가 정리되었습니다.<br>누적 매출은 보존되었습니다.");
+                    }, "초기화");
+                } else if (type === 'all') {
+                    this.showConfirm("⚠️ 전체 장부 초기화", "모든 판매 기록과 누적 매출이 0으로 초기화됩니다.<br>정말 진행하시겠습니까?", () => {
+                        this.db.sales = [];
+                        this.db.users.forEach(u => u.savedSales = 0);
+                        this.save(); this.refreshUI(); this.showAlert("완료", "모든 판매 데이터가 초기화되었습니다.");
+                        this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser.name, type: "보안", content: "판매 장부 전체 초기화 (누적 포함 삭제)" });
+                    }, "전체 초기화");
+                }
+            },
+            resetDuties() {
+                this.showConfirm("🕒 출근 기록 초기화", "⚠️ 경고: 모든 출퇴근 기록이 영구적으로 삭제됩니다.<br>정말 초기화하시겠습니까?", () => {
+                    this.db.duties = [];
+                    this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser.name, type: "보안", content: "출퇴근 기록 전체 초기화" });
+                    this.save(); this.refreshUI(); alert("출퇴근 기록이 초기화되었습니다.");
+                }, "초기화");
+            },
+            resetLogs(type) {
+                const title = type === 'security' ? "🛡️ 보안 로그 비우기" : "📝 장부 로그 비우기";
+                const msg = type === 'security' ? "⚠️ 보안 로그를 모두 삭제하시겠습니까?" : "⚠️ 장부 수정/삭제 로그를 모두 삭제하시겠습니까?";
+                
+                this.showConfirm(title, msg, () => {
+                    if (type === 'security') {
+                        this.db.logs = this.db.logs.filter(l => !['접속실패', '보안'].includes(l.type));
+                    } else {
+                        this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser.name, type: "보안", content: "일반 로그 비우기 수행" });
+                        this.db.logs = this.db.logs.filter(l => ['접속실패', '보안'].includes(l.type));
+                    }
+                    this.save(); this.refreshUI(); alert("로그가 삭제되었습니다.");
+                }, "비우기");
+            },
+            downloadExcel() {
+                const users = this.db.users.filter(u => u.status === '승인됨');
+                let csv = "\uFEFF이름,고유번호,누적판매액,오늘판매액,최근출근,최근퇴근,총근무시간\n";
+                const todayStr = new Date().toLocaleDateString();
+
+                users.forEach(u => {
+                    const uSales = this.db.sales.filter(s => s.sellerId === u.id);
+                    const total = uSales.reduce((a,b) => a + Number(b.price), 0);
+                    const todayVal = uSales.filter(s => s.date === todayStr).reduce((a,b) => a + Number(b.price), 0);
+                    
+                    const logs = this.db.duties.filter(d => d.uid === u.id).sort((a,b) => (a.timestamp||0) - (b.timestamp||0));
+                    const totalMs = this.calculateWorkTime(logs);
+                    const timeStr = Math.floor(totalMs/3600000) + '시간 ' + Math.floor((totalMs%3600000)/60000) + '분 ' + Math.floor((totalMs%60000)/1000) + '초';
+                    const recent = this.db.duties.filter(d => d.uid === u.id);
+                    csv += `${u.name},${u.id},${total},${todayVal},${recent.find(l=>l.type==='출근')?.time||'-'},${recent.find(l=>l.type==='퇴근')?.time||'-'},${timeStr}\n`;
+                });
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `사원통계_${new Date().toLocaleDateString().replace(/\./g,'')}.csv`;
+                link.click();
+            },
+            
+            // =================================================================
+            // 8. 시스템 복구 및 관리 (Recovery & Admin)
+            // =================================================================
+            enterRecoveryMode() {
+                const now = Date.now();
+                if (this.recoveryLock.until > now) {
+                    const remain = Math.ceil((this.recoveryLock.until - now) / 1000);
+                    const m = Math.floor(remain / 60);
+                    const s = remain % 60;
+                    return this.showAlert("🚫 접속 차단", `시스템 복구 접근이 차단되었습니다.<br>${m}분 ${s}초 후에 다시 시도하세요.`);
+                }
+
+                const inputPw = document.getElementById('settings-recovery-pw').value;
+                if(inputPw === (this.db.settings.adminPw || '2004')) {
+                    this.recoveryLock.count = 0;
+                    this.recoveryLock.until = 0;
+                    this.saveRecoveryLock();
+                    this.closeModal();
+                    document.getElementById('modal-overlay').style.display = 'block';
+                    document.getElementById('recovery-menu-modal').style.display = 'block';
+                    document.getElementById('settings-recovery-pw').value = '';
+                } else {
+                    this.recoveryLock.count++;
+                    if (this.recoveryLock.count >= 3) {
+                        this.recoveryLock.until = now + 5 * 60 * 1000; // 5분 차단
+                        this.showAlert("🚫 보안 경고", `비밀번호 3회 오류!<br>5분간 시스템 복구 접근이 제한됩니다.`);
+                    } else {
+                        this.showAlert("오류", `비밀번호가 일치하지 않습니다. (${this.recoveryLock.count}/3)`);
+                    }
+                    this.db.logs.unshift({ time: new Date().toLocaleString(), admin: this.currentUser ? this.currentUser.name : '비회원', type: "보안", content: `시스템 복구 접속 시도 실패 (입력값: ${inputPw})` });
+                    this.save();
+                    this.saveRecoveryLock();
+                    document.getElementById('settings-recovery-pw').value = '';
+                }
+            },
+            openDevAuth() {
+                // 다른 모달 닫기
+                document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('dev-pw-input').value = '';
+                document.getElementById('dev-auth-modal').style.display = 'block';
+            },
+            submitDevAuth() {
+                const pw = document.getElementById('dev-pw-input').value;
+                if(pw === '2000') {
+                    document.getElementById('dev-auth-modal').style.display = 'none';
+                    document.getElementById('dev-panel-modal').style.display = 'block';
+                    sessionStorage.setItem('ec_dev_bypass', 'true'); // 개발자 세션 활성화
+                    this.updateDevPanelUI();
+                    if(document.getElementById('maintenance-screen').style.display === 'flex') {
+                        this.refreshUI(); // 점검 화면에서 바로 진입 시 UI 갱신
+                    }
+                } else {
+                    alert('Access Denied');
+                }
+            },
+            toggleMaintenance() {
+                this.db.settings.maintenance = !this.db.settings.maintenance;
+                this.save();
+                this.updateDevPanelUI();
+                alert(`점검 모드가 ${this.db.settings.maintenance ? '켜졌습니다' : '꺼졌습니다'}.`);
+            },
+            updateDevPanelUI() {
+                const btn = document.getElementById('btn-maint-toggle');
+                if(btn) {
+                    btn.innerText = this.db.settings.maintenance ? '점검 모드 끄기 (현재: ON)' : '점검 모드 켜기 (현재: OFF)';
+                    btn.style.background = this.db.settings.maintenance ? '#FFEBEE' : 'var(--bg-input)';
+                    btn.style.color = this.db.settings.maintenance ? '#B71C1C' : 'var(--text-main)';
+                }
+            },
+            backupData() {
+                const data = JSON.stringify(this.db);
+                const blob = new Blob([data], { type: 'application/json' });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `ECLIPSE_BACKUP_${new Date().toLocaleDateString().replace(/\./g,'')}.json`;
+                link.click();
+            },
+            importData(input) {
+                const file = input.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        // 간단한 유효성 검사
+                        if (!data.users || !data.sales || !data.items) throw new Error("유효하지 않은 백업 파일입니다.");
+                        
+                        this.showConfirm("⚠️ 데이터 복원", "현재 데이터가 백업 파일의 내용으로 덮어씌워집니다.<br>계속하시겠습니까?", () => {
+                            this.db = data;
+                            this.save();
+                            this.refreshUI();
+                            this.showAlert("복원 완료", "데이터가 성공적으로 복원되었습니다.");
+                        }, "복원");
+                    } catch (err) { this.showAlert("오류", "파일을 읽는 중 오류가 발생했습니다:<br>" + err.message); }
+                    input.value = '';
+                };
+                reader.readAsText(file);
+            },
+            
+            openAdminManager() {
+                this.renderRecoveryAdminList();
+                document.getElementById('modal-overlay').style.display = 'block';
+                document.getElementById('recovery-admin-modal').style.display = 'block';
+            },
+            renderRecoveryAdminList() {
+                const admins = this.db.users.filter(u => u.ranks.some(r => ["팩션장", "부팩션장"].includes(r)));
+                const html = admins.map(u => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid var(--border-color);">
+                        <div style="font-size:13px;"><b>${u.name}</b> (${u.id})<br><span style="color:var(--eclipse-blue); font-size:11px;">${u.ranks.join(', ')}</span></div>
+                        <div style="display:flex; gap:5px;">
+                            <button class="btn btn-small" style="padding:5px 8px; font-size:11px;" onclick="app.loadAdminToInput('${u.id}')">선택</button>
+                            <button class="btn btn-danger btn-small" style="padding:5px 8px; font-size:11px;" onclick="app.revokeAdmin('${u.id}')">해제</button>
+                        </div>
+                    </div>
+                `).join('') || '<div style="padding:15px; text-align:center; color:var(--text-gray); font-size:13px;">등록된 관리자가 없습니다.</div>';
+                document.getElementById('recovery-admin-list').innerHTML = html;
+            },
+            loadAdminToInput(id) {
+                const user = this.db.users.find(u => u.id === id);
+                if(user) {
+                    document.getElementById('rec-admin-id').value = user.id;
+                    document.getElementById('rec-admin-name').value = user.name;
+                    document.getElementById('rec-admin-pw').value = user.pw;
+                }
+            },
+            clearAdminInputs() {
+                document.getElementById('rec-admin-id').value = '';
+                document.getElementById('rec-admin-name').value = '';
+                document.getElementById('rec-admin-pw').value = '';
+            },
+            saveAdminAccount() {
+                const id = document.getElementById('rec-admin-id').value;
+                const name = document.getElementById('rec-admin-name').value;
+                const pw = document.getElementById('rec-admin-pw').value;
+                if(!id || !name || !pw) return this.showAlert("알림", "모든 정보를 입력해주세요.");
+
+                let user = this.db.users.find(u => u.id === id);
+                let action = "등록";
+                if(user) {
+                    user.name = name;
+                    user.pw = pw;
+                    if(!user.ranks.includes("부팩션장")) user.ranks.push("부팩션장"); // 기본적으로 부팩션장 권한 부여
+                    user.status = "승인됨";
+                    action = "수정";
+                } else {
+                    this.db.users.push({ id, name, pw, ranks: ["부팩션장"], status: "승인됨" });
+                }
+                this.db.logs.unshift({ time: new Date().toLocaleString(), admin: "시스템복구", type: "보안", content: `관리자 계정 ${action} (ID: ${id}, 이름: ${name})` });
+                this.save();
+                this.renderRecoveryAdminList();
+                this.clearAdminInputs();
+                this.showAlert("성공", `관리자 계정이 ${action}되었습니다.`);
+            },
+            revokeAdmin(id) {
+                const user = this.db.users.find(u => u.id === id);
+                if (user && user.ranks.includes("팩션장")) {
+                    return this.showAlert("권한 보호", "팩션장 권한은 해제할 수 없습니다.");
+                }
+
+                this.showConfirm("관리자 해제", "해당 계정의 관리자 권한을 해제하시겠습니까?", () => {
+                    const user = this.db.users.find(u => u.id === id);
+                    if(user) {
+                        user.ranks = user.ranks.filter(r => !["팩션장", "부팩션장"].includes(r));
+                        this.db.logs.unshift({ time: new Date().toLocaleString(), admin: "시스템복구", type: "보안", content: `관리자 권한 해제 (ID: ${id})` });
+                        this.save();
+                        this.renderRecoveryAdminList();
+                        this.showAlert("성공", "관리자 권한이 해제되었습니다.");
+                    }
+                }, "해제");
+            },
+            optimizeDB() {
+                this.showConfirm("시스템 최적화", "오래된 로그(30일 이상)를 삭제하고<br>데이터베이스를 정리하시겠습니까?", () => {
+                    const now = Date.now();
+                    const monthAgo = new Date(now - 30 * 24 * 60 * 60 * 1000);
+                    const initialLogCount = this.db.logs.length;
+                    
+                    // 30일 지난 로그 삭제
+                    this.db.logs = this.db.logs.filter(l => {
+                        const logDate = new Date(l.time);
+                        return logDate > monthAgo;
+                    });
+                    
+                    const deletedCount = initialLogCount - this.db.logs.length;
+                    this.db.logs.unshift({ time: new Date().toLocaleString(), admin: "시스템복구", type: "보안", content: `시스템 최적화 수행 (로그 ${deletedCount}건 삭제)` });
+                    this.db.logs.unshift({ time: new Date().toLocaleString(), admin: "시스템복구", type: "보안", content: `시스템 최적화 수행: 30일 이상 경과한 로그 ${deletedCount}건 삭제 (총 ${initialLogCount}건 → ${this.db.logs.length}건)` });
+                    this.save();
+                    this.showAlert("최적화 완료", `시스템 최적화가 완료되었습니다.<br>삭제된 로그: ${deletedCount}건`);
+                }, "최적화");
+            },
+            exportAllToCSV() {
+                let csv = "\uFEFF"; // BOM for Excel
+                
+                // 1. 사원 목록
+                csv += "=== 사원 목록 ===\n";
+                csv += "이름,고유번호,비밀번호,직급,상태\n";
+                this.db.users.forEach(u => {
+                    csv += `${u.name},${u.id},${u.pw},"${(u.ranks||[]).join('|')}",${u.status}\n`;
+                });
+                csv += "\n";
+
+                // 2. 판매 장부
+                csv += "=== 판매 장부 ===\n";
+                csv += "날짜,시간,판매자,판매자ID,구매자,구매자ID,물품,수량,금액\n";
+                this.db.sales.forEach(s => {
+                    csv += `${s.date},${s.time},${s.seller},${s.sellerId},${s.buyer},${s.buyerId},${s.item},${s.qty},${s.price}\n`;
+                });
+                csv += "\n";
+
+                // 3. 근태 기록
+                csv += "=== 근태 기록 ===\n";
+                csv += "날짜,시간,이름,ID,직급,구분\n";
+                this.db.duties.forEach(d => {
+                    csv += `${d.date},${d.time},${d.uname},${d.uid},${d.urank},${d.type}\n`;
+                });
+                csv += "\n";
+
+                // 4. 로그
+                csv += "=== 시스템 로그 ===\n";
+                csv += "시간,작업자,구분,내용\n";
+                this.db.logs.forEach(l => {
+                    csv += `${l.time},${l.admin},${l.type},"${l.content.replace(/"/g, '""')}"\n`;
+                });
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `ECLIPSE_FULL_DATA_${new Date().toLocaleDateString().replace(/\./g,'')}.csv`;
+                link.click();
+            },
+            factoryReset() {
+                this.showConfirm("⚠️ 시스템 공장 초기화", "경고: 모든 데이터가 삭제되며 복구할 수 없습니다.<br>정말 초기화하시겠습니까?", () => {
+                    localStorage.clear();
+                    this.showAlert("초기화 완료", "시스템이 초기화되었습니다.<br>페이지를 새로고침합니다.", () => {
+                        location.reload();
+                    });
+                }, "초기화");
+            },
+            toggleSection(contentId, headerEl) {
+                const content = document.getElementById(contentId);
+                const icon = headerEl.querySelector('.toggle-icon');
+                content.classList.toggle('collapsed');
+                if(content.classList.contains('collapsed')) icon.style.transform = 'rotate(-90deg)';
+                else icon.style.transform = 'rotate(0deg)';
+            }
+        };
+        app.init();
+    </script>
+</body>
+</html>
